@@ -167,13 +167,14 @@ const CreatePost = ({ open, onClose, onSuccess }: CreatePostProps) => {
             inputRef.current.addEventListener('input', () => {
               const value = inputRef.current?.value
               if (value) {
-                service.getQueryPredictions({ input: value }, (predictions, status) => {
-                  if (status === google.maps.places.PlacesServiceStatus.OK && predictions) {
-                    setPredictions(predictions.slice(0, 5))
-                  } else {
-                    setPredictions([])
+                service.getQueryPredictions(
+                  { input: value }, 
+                  (predictions: google.maps.places.AutocompletePrediction[] | null, status: google.maps.places.PlacesServiceStatus) => {
+                    if (status === google.maps.places.PlacesServiceStatus.OK && predictions) {
+                      setPredictions(predictions.slice(0, 5))
+                    }
                   }
-                })
+                )
               } else {
                 setPredictions([])
               }
