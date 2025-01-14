@@ -1,5 +1,8 @@
 import { useEffect, useState } from 'react'
 
+const MAX_RETRIES = 5
+let retryCount = 0
+
 export const useGoogleMapsLoader = () => {
   const [isLoaded, setIsLoaded] = useState(false)
   const [google, setGoogle] = useState<any>(null)
@@ -16,14 +19,19 @@ export const useGoogleMapsLoader = () => {
       return
     }
 
+    // Check retry limit
+    if (retryCount >= MAX_RETRIES) {
+      console.error('Failed to load Google Maps after', MAX_RETRIES, 'attempts')
+      return
+    }
+
     // Set loading state immediately
     setIsLoading(true)
 
     // Create and append script
     const scriptUrl = new URL(`${import.meta.env.VITE_FUNCTION_URL}/maps-proxy`)
-    // Explicitly request both libraries
     scriptUrl.searchParams.append('libraries', 'places,marker')
-    
+
     const script = document.createElement('script')
     script.src = scriptUrl.toString()
     script.async = true
@@ -38,12 +46,21 @@ export const useGoogleMapsLoader = () => {
       .then(() => {
         setIsLoaded(true)
         setIsLoading(false)
+        retryCount = 0 // Reset on success
       })
     }
 
     script.onerror = (error) => {
       console.error('Failed to load Google Maps:', error)
       setIsLoading(false)
+      retryCount++
+      
+      // Retry with exponential backoff if under limit
+      if (retryCount < MAX_RETRIES) {
+        setTimeout(() => {
+          setIsLoading(false) // Allow next retry
+        }, 1000 * retryCount)
+      }
     }
 
     document.head.appendChild(script)
