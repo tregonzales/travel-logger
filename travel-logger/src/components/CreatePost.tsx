@@ -1,0 +1,441 @@
+import { useState, useEffect, useRef } from 'react'
+import { Dialog, DialogTitle, DialogContent, TextField, DialogActions, Button, Box, Typography, Link } from '@mui/material'
+import { createPost } from '../lib/api'
+import { supabase } from '../lib/supabaseClient'
+import { useGoogleMapsLoader } from './GoogleMapsLoader'
+import { Autocomplete } from '@react-google-maps/api'
+import SearchIcon from '@mui/icons-material/Search'
+import { DatePicker } from '@mui/x-date-pickers'
+import dayjs, { Dayjs } from 'dayjs'
+
+interface CreatePostProps {
+  open: boolean
+  onClose: () => void
+  onSuccess: () => void
+}
+
+const MAX_IMAGES = 3
+
+/**
+ * CreatePost Component
+ * 
+ * Modal dialog for creating new travel posts.
+ * Includes image upload and location detection.
+ * 
+ * Structure:
+ * +------------------------+
+ * |  Create New Post    [X]| <- Title bar with close button
+ * +------------------------+
+ * |  +-----------------+  |
+ * |  | Title           |  | <- Text input
+ * |  +-----------------+  |
+ * |  | Content         |  | <- Multiline text area
+ * |  |                 |  |
+ * |  +-----------------+  |
+ * |  | [Get Location]  |  | <- Location controls
+ * |  | Lat: [     ]    |  |
+ * |  | Lng: [     ]    |  |
+ * |  +-----------------+  |
+ * |  | [Upload Image]  |  | <- Image upload button
+ * |  | filename.jpg    |  | <- Shows selected file
+ * |  +-----------------+  |
+ * +------------------------+
+ * | [Cancel]    [Create]  | <- Action buttons
+ * +------------------------+
+ */
+
+const CreatePost = ({ open, onClose, onSuccess }: CreatePostProps) => {
+  const { isLoaded, google } = useGoogleMapsLoader()
+  const [title, setTitle] = useState('')
+  const [content, setContent] = useState('')
+  const [images, setImages] = useState<File[]>([])
+  const [location, setLocation] = useState({ lat: 0, lng: 0 })
+  const [loading, setLoading] = useState(false)
+  const [place, setPlace] = useState<{
+    id: string;
+    name: string;
+    url: string;
+  } | null>(null)
+  const inputRef = useRef<HTMLInputElement>(null)
+  const [predictions, setPredictions] = useState<google.maps.places.AutocompletePrediction[]>([])
+  const [placesService, setPlacesService] = useState<google.maps.places.PlacesService | null>(null)
+  const [date, setDate] = useState<Dayjs>(dayjs())
+
+  const handleSubmit = async () => {
+    if (!title || !content) return
+    setLoading(true)
+
+    try {
+      const imageUrls: string[] = []
+
+      // Upload each image to Supabase Storage
+      for (const image of images) {
+        const { data: { user } } = await supabase.auth.getUser()
+        if (!user) throw new Error('Not authenticated')
+        
+        const fileExt = image.name.split('.').pop()
+        const fileName = `${user.id}/${Math.random()}.${fileExt}`
+        
+        const { error: uploadError } = await supabase.storage
+          .from('travel-images')
+          .upload(fileName, image)
+
+        if (uploadError) throw uploadError
+        imageUrls.push(fileName)
+      }
+
+      // Get user's timezone
+      const userDate = dayjs(date)
+        .set('hour', date.hour())
+        .set('minute', date.minute())
+        .set('second', date.second())
+
+      // Create post with array of image URLs
+      await createPost({
+        title,
+        content,
+        latitude: location.lat,
+        longitude: location.lng,
+        image_urls: imageUrls,
+        place_id: place?.id,
+        place_name: place?.name,
+        place_url: place?.url,
+        date: userDate.format()
+      })
+
+      console.log('Post created, calling onSuccess callback')
+      onSuccess()
+      console.log('onSuccess callback completed')
+      
+    } catch (error) {
+      console.error('Error creating post:', error)
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  const handleImageSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const files = Array.from(e.target.files || [])
+    if (images.length + files.length > MAX_IMAGES) {
+      alert(`Maximum ${MAX_IMAGES} images allowed`)
+      return
+    }
+    setImages(prev => [...prev, ...files])
+  }
+
+  const removeImage = (index: number) => {
+    setImages(prev => prev.filter((_, i) => i !== index))
+  }
+
+  const getCurrentLocation = () => {
+    if (!isLoaded) {
+      console.log('Maps not loaded yet')
+      return
+    }
+
+    navigator.geolocation.getCurrentPosition(
+      (position) => {
+        console.log('Got location:', position.coords)
+        setLocation({
+          lat: position.coords.latitude,
+          lng: position.coords.longitude
+        })
+      },
+      (error) => {
+        console.error('Error getting location:', error)
+      }
+    )
+  }
+
+  return (
+    <Dialog 
+      open={open} 
+      onClose={onClose} 
+      maxWidth="sm" 
+      fullWidth
+      TransitionProps={{
+        onEntered: () => {
+          if (isLoaded && google && inputRef.current) {
+            console.log('Dialog transition complete, initializing autocomplete')
+            
+            // Create services
+            const autocomplete = new google.maps.places.Autocomplete(inputRef.current, {
+              fields: ['place_id', 'geometry', 'name', 'formatted_address', 'url'],
+              types: ['establishment', 'geocode']
+            })
+            const service = new google.maps.places.AutocompleteService()
+            const newPlacesService = new google.maps.places.PlacesService(document.createElement('div'))
+            setPlacesService(newPlacesService)
+
+            // Handle input changes for predictions
+            inputRef.current.addEventListener('input', () => {
+              const value = inputRef.current?.value
+              if (value) {
+                service.getQueryPredictions({ input: value }, (predictions, status) => {
+                  if (status === google.maps.places.PlacesServiceStatus.OK && predictions) {
+                    setPredictions(predictions.slice(0, 5))
+                  } else {
+                    setPredictions([])
+                  }
+                })
+              } else {
+                setPredictions([])
+              }
+            })
+
+            // Handle place selection from autocomplete
+            autocomplete.addListener('place_changed', () => {
+              const place = autocomplete.getPlace()
+              if (place.geometry?.location) {
+                setLocation({
+                  lat: place.geometry.location.lat(),
+                  lng: place.geometry.location.lng()
+                })
+                setPlace({
+                  id: place.place_id || '',
+                  name: place.name || '',
+                  url: place.url || ''
+                })
+              }
+            })
+          }
+        }
+      }}
+    >
+      <DialogTitle>Create New Post</DialogTitle>
+      <DialogContent>
+        <TextField
+          autoFocus
+          margin="dense"
+          label="Title"
+          fullWidth
+          value={title}
+          onChange={(e) => setTitle(e.target.value)}
+        />
+        <TextField
+          margin="dense"
+          label="Content"
+          fullWidth
+          multiline
+          rows={4}
+          value={content}
+          onChange={(e) => setContent(e.target.value)}
+        />
+        
+        <DatePicker
+          label="Date"
+          value={date}
+          onChange={(newDate) => setDate(newDate || dayjs())}
+          sx={{ mt: 2, width: '100%' }}
+        />
+
+        {/* Location Search */}
+        <Box sx={{ mt: 2 }}>
+          <TextField
+            inputRef={inputRef}
+            fullWidth
+            label="Search for a place"
+            placeholder="Start typing to see suggestions..."
+            InputProps={{
+              autoComplete: 'off',
+              role: 'combobox',
+              'aria-autocomplete': 'list',
+              style: { zIndex: 1000 }
+            }}
+            inputProps={{
+              autoComplete: 'off',
+              role: 'combobox',
+              'aria-label': 'Search for a place'
+            }}
+          />
+          
+          {/* Predictions Dropdown */}
+          {predictions.length > 0 && (
+            <Box 
+              sx={{ 
+                position: 'absolute',
+                width: '100%',
+                bgcolor: 'background.paper',
+                boxShadow: 3,
+                borderRadius: 1,
+                mt: 0.5,
+                zIndex: 1001,
+                maxHeight: '300px',
+                overflow: 'auto'
+              }}
+            >
+              {predictions.map((prediction) => (
+                <Box
+                  key={prediction.place_id}
+                  sx={{
+                    p: 1.5,
+                    cursor: 'pointer',
+                    '&:hover': {
+                      bgcolor: 'action.hover'
+                    }
+                  }}
+                  onClick={() => {
+                    if (inputRef.current) {
+                      inputRef.current.value = prediction.description
+                      setPredictions([]) // Clear predictions
+
+                      // Get place details
+                      placesService?.getDetails({
+                        placeId: prediction.place_id,
+                        fields: ['place_id', 'geometry', 'name', 'url', 'formatted_address']
+                      }, (place, status) => {
+                        if (status === google.maps.places.PlacesServiceStatus.OK && place) {
+                          if (place.geometry?.location) {
+                            setLocation({
+                              lat: place.geometry.location.lat(),
+                              lng: place.geometry.location.lng()
+                            })
+                            setPlace({
+                              id: place.place_id || '',
+                              name: place.name || '',
+                              url: place.url || ''
+                            })
+                          }
+                        }
+                      })
+                    }
+                  }}
+                >
+                  <Typography key={`typography-${prediction.place_id}`}>
+                    <Box 
+                      component="span" 
+                      sx={{ fontWeight: 'bold' }}
+                      key={`main-${prediction.place_id}`}
+                    >
+                      {prediction.structured_formatting.main_text}
+                    </Box>
+                    <Box 
+                      component="span" 
+                      sx={{ color: 'text.secondary', ml: 1 }}
+                      key={`secondary-${prediction.place_id}`}
+                    >
+                      {prediction.structured_formatting.secondary_text}
+                    </Box>
+                  </Typography>
+                </Box>
+              ))}
+            </Box>
+          )}
+
+          {/* Selected Place */}
+          {place && (
+            <Box sx={{ mt: 1, display: 'flex', alignItems: 'center', gap: 2 }}>
+              <Link 
+                href={place.url} 
+                target="_blank" 
+                sx={{ 
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  fontSize: '0.875rem',
+                  color: 'primary.main'
+                }}
+              >
+                View on Maps
+              </Link>
+              <Button 
+                size="small" 
+                onClick={() => {
+                  setPlace(null)
+                  setLocation({ lat: 0, lng: 0 })
+                  if (inputRef.current) {
+                    inputRef.current.value = ''
+                  }
+                }}
+              >
+                Remove
+              </Button>
+            </Box>
+          )}
+
+          {/* Manual coordinates as fallback */}
+          {!place && (
+            <Box sx={{ mt: 2, display: 'flex', gap: 2 }}>
+              <Button 
+                variant="outlined" 
+                onClick={getCurrentLocation}
+              >
+                Use Current Location
+              </Button>
+              <TextField
+                size="small"
+                label="Latitude"
+                type="number"
+                value={location.lat}
+                onChange={(e) => setLocation(prev => ({ ...prev, lat: Number(e.target.value) }))}
+              />
+              <TextField
+                size="small"
+                label="Longitude"
+                type="number"
+                value={location.lng}
+                onChange={(e) => setLocation(prev => ({ ...prev, lng: Number(e.target.value) }))}
+              />
+            </Box>
+          )}
+        </Box>
+
+        {/* Updated Image Upload */}
+        <Box sx={{ mt: 2 }}>
+          <input
+            type="file"
+            accept="image/*"
+            multiple
+            onChange={handleImageSelect}
+            style={{ display: 'none' }}
+            id="image-upload"
+          />
+          <label htmlFor="image-upload">
+            <Button 
+              variant="outlined" 
+              component="span"
+              disabled={images.length >= MAX_IMAGES}
+            >
+              Upload Images ({images.length}/{MAX_IMAGES})
+            </Button>
+          </label>
+          
+          {/* Image Preview */}
+          {images.length > 0 && (
+            <Box sx={{ mt: 1, display: 'flex', gap: 1, flexWrap: 'wrap' }}>
+              {images.map((image, index) => (
+                <Box 
+                  key={index}
+                  sx={{ 
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: 1
+                  }}
+                >
+                  {image.name}
+                  <Button 
+                    size="small"
+                    onClick={() => removeImage(index)}
+                  >
+                    Remove
+                  </Button>
+                </Box>
+              ))}
+            </Box>
+          )}
+        </Box>
+      </DialogContent>
+      <DialogActions>
+        <Button onClick={onClose}>Cancel</Button>
+        <Button 
+          onClick={handleSubmit} 
+          disabled={loading || !title || !content}
+          variant="contained"
+        >
+          Create Post
+        </Button>
+      </DialogActions>
+    </Dialog>
+  )
+}
+
+export default CreatePost 

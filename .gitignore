@@ -1,0 +1,30 @@
+# Dependencies
+**/node_modules/
+
+# Build
+**/dist/
+**/build/
+
+# Environment
+**/.env
+**/.env.local
+**/.env.*.local
+
+# IDE
+.vscode/
+.idea/
+
+# Misc
+.DS_Store
+**/*.log
+
+# Vercel
+.vercel
+
+# Supabase
+**/supabase/.temp/
+**/supabase/.branches/
+
+# Local dev
+**/docker-compose.yml
+**/.docker/ 
