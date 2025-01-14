@@ -50,8 +50,21 @@ export const useGoogleMapsLoader = () => {
       })
     }
 
-    script.onerror = (error) => {
+    script.onerror = async (error) => {
       console.error('Failed to load Google Maps:', error)
+      
+      // Try to get response details
+      try {
+        const response = await fetch(scriptUrl.toString())
+        console.error('Maps proxy response:', {
+          status: response.status,
+          statusText: response.statusText,
+          body: await response.text()
+        })
+      } catch (fetchError) {
+        console.error('Error fetching from proxy:', fetchError)
+      }
+
       setIsLoading(false)
       retryCount++
       
