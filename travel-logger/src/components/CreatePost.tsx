@@ -1,12 +1,13 @@
-import { useState, useEffect, useRef } from 'react'
-import { Dialog, DialogTitle, DialogContent, TextField, DialogActions, Button, Box, Typography, Link } from '@mui/material'
+import { useState, useRef } from 'react'
+import { 
+  Dialog, DialogTitle, DialogContent, DialogActions,
+  Button, TextField, Box, Typography, Link
+} from '@mui/material'
+import { DatePicker } from '@mui/x-date-pickers'
+import dayjs, { Dayjs } from 'dayjs'
 import { createPost } from '../lib/api'
 import { supabase } from '../lib/supabaseClient'
 import { useGoogleMapsLoader } from './GoogleMapsLoader'
-import { Autocomplete } from '@react-google-maps/api'
-import SearchIcon from '@mui/icons-material/Search'
-import { DatePicker } from '@mui/x-date-pickers'
-import dayjs, { Dayjs } from 'dayjs'
 
 interface CreatePostProps {
   open: boolean
@@ -128,11 +129,6 @@ const CreatePost = ({ open, onClose, onSuccess }: CreatePostProps) => {
   }
 
   const getCurrentLocation = () => {
-    if (!isLoaded) {
-      console.log('Maps not loaded yet')
-      return
-    }
-
     navigator.geolocation.getCurrentPosition(
       (position) => {
         console.log('Got location:', position.coords)

@@ -51,7 +51,7 @@ function App() {
     <LocalizationProvider dateAdapter={AdapterDayjs}>
       <BrowserRouter>
         <Layout>
-          <Map />
+          <Map refreshTrigger={0} />
         </Layout>
       </BrowserRouter>
     </LocalizationProvider>

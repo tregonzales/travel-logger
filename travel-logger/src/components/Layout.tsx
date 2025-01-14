@@ -29,19 +29,9 @@ const Layout = ({ children }: { children: React.ReactNode }) => {
   // State to control modal visibility
   const [createOpen, setCreateOpen] = useState(false)
   const [profileOpen, setProfileOpen] = useState(false)
-  const [refreshTrigger, setRefreshTrigger] = useState(0)
 
   const handleLogout = async () => {
     await supabase.auth.signOut()
-  }
-
-  const refreshMap = () => {
-    console.log('refreshMap called')
-    setRefreshTrigger(prev => {
-      const newValue = prev + 1
-      console.log(`Setting refresh trigger: ${prev} -> ${newValue}`)
-      return newValue
-    })
   }
 
   const handleCreateSuccess = () => {
