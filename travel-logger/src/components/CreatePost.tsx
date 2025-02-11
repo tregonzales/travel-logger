@@ -1,13 +1,13 @@
 import { useState, useRef } from 'react'
 import { 
   Dialog, DialogTitle, DialogContent, DialogActions,
-  Button, TextField, Box, Typography, Link
+  Button, TextField, Box, Typography, Link, MenuItem
 } from '@mui/material'
 import { DatePicker } from '@mui/x-date-pickers'
 import dayjs, { Dayjs } from 'dayjs'
 import { createPost } from '../lib/api'
 import { supabase } from '../lib/supabaseClient'
-import { TravelPost } from '../types'
+import { TravelPost, TripsDict } from '../types'
 
 interface CreatePostProps {
   open: boolean
@@ -15,6 +15,7 @@ interface CreatePostProps {
   onSuccess: (post: TravelPost) => void
   google: any
   center: { lat: number; lng: number }
+  trips: TripsDict
 }
 
 const MAX_IMAGES = 3
@@ -47,7 +48,7 @@ const MAX_IMAGES = 3
  * +------------------------+
  */
 
-const CreatePost = ({ open, onClose, onSuccess, google, center }: CreatePostProps) => {
+const CreatePost = ({ open, onClose, onSuccess, google, center, trips }: CreatePostProps) => {
   const [title, setTitle] = useState('')
   const [content, setContent] = useState('')
   const [images, setImages] = useState<File[]>([])
@@ -63,6 +64,7 @@ const CreatePost = ({ open, onClose, onSuccess, google, center }: CreatePostProp
   const [predictions, setPredictions] = useState<google.maps.places.AutocompletePrediction[]>([])
   const [placesService, setPlacesService] = useState<google.maps.places.PlacesService | null>(null)
   const [date, setDate] = useState<Dayjs>(dayjs())
+  const [selectedTripId, setSelectedTripId] = useState<string | ''>('')
 
   const handleSubmit = async () => {
     if (!title || !content) return
@@ -103,7 +105,8 @@ const CreatePost = ({ open, onClose, onSuccess, google, center }: CreatePostProp
         place_id: place?.id,
         place_name: place?.name,
         place_url: place?.url,
-        date: userDate.format()
+        date: userDate.format(),
+        trip_id: selectedTripId || undefined
       })
 
       // API returns array with single post
@@ -205,228 +208,257 @@ const CreatePost = ({ open, onClose, onSuccess, google, center }: CreatePostProp
     >
       <DialogTitle>Create New Post</DialogTitle>
       <DialogContent>
-        <TextField
-          autoFocus
-          margin="dense"
-          label="Title"
-          fullWidth
-          value={title}
-          onChange={(e) => setTitle(e.target.value)}
-        />
-        <TextField
-          margin="dense"
-          label="Content"
-          fullWidth
-          multiline
-          rows={4}
-          value={content}
-          onChange={(e) => setContent(e.target.value)}
-        />
-        
-        <DatePicker
-          label="Date"
-          value={date}
-          onChange={(newDate) => setDate(newDate || dayjs())}
-          sx={{ mt: 2, width: '100%' }}
-        />
-
-        {/* Location Search */}
-        <Box sx={{ mt: 2 }}>
+        <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2, pt: 2 }}>
           <TextField
-            inputRef={inputRef}
+            autoFocus
+            margin="dense"
+            label="Title"
             fullWidth
-            label="Search for a place"
-            placeholder="Start typing to see suggestions..."
-            InputProps={{
-              autoComplete: 'off',
-              role: 'combobox',
-              'aria-autocomplete': 'list',
-              style: { zIndex: 1000 }
-            }}
-            inputProps={{
-              autoComplete: 'off',
-              role: 'combobox',
-              'aria-label': 'Search for a place'
-            }}
+            value={title}
+            onChange={(e) => setTitle(e.target.value)}
+          />
+          <TextField
+            margin="dense"
+            label="Content"
+            fullWidth
+            multiline
+            rows={4}
+            value={content}
+            onChange={(e) => setContent(e.target.value)}
           />
           
-          {/* Predictions Dropdown */}
-          {predictions.length > 0 && (
-            <Box 
-              sx={{ 
-                position: 'absolute',
-                width: '100%',
-                bgcolor: 'background.paper',
-                boxShadow: 3,
-                borderRadius: 1,
-                mt: 0.5,
-                zIndex: 1001,
-                maxHeight: '300px',
-                overflow: 'auto'
-              }}
-            >
-              {predictions.map((prediction) => (
-                <Box
-                  key={prediction.place_id}
-                  sx={{
-                    p: 1.5,
-                    cursor: 'pointer',
-                    '&:hover': {
-                      bgcolor: 'action.hover'
-                    }
-                  }}
-                  onClick={() => {
-                    if (inputRef.current) {
-                      inputRef.current.value = prediction.description
-                      setPredictions([]) // Clear predictions
+          <DatePicker
+            label="Date"
+            value={date}
+            onChange={(newDate) => setDate(newDate || dayjs())}
+            sx={{ mt: 2, width: '100%' }}
+          />
 
-                      // Get place details
-                      placesService?.getDetails({
-                        placeId: prediction.place_id,
-                        fields: ['place_id', 'geometry', 'name', 'url', 'formatted_address']
-                      }, (place, status) => {
-                        if (status === google.maps.places.PlacesServiceStatus.OK && place) {
-                          if (place.geometry?.location) {
-                            setLocation({
-                              lat: place.geometry.location.lat(),
-                              lng: place.geometry.location.lng()
-                            })
-                            setPlace({
-                              id: place.place_id || '',
-                              name: place.name || '',
-                              url: place.url || '',
-                              location: {
-                                lat: place.geometry.location.lat(),
-                                lng: place.geometry.location.lng()
-                              }
-                            })
-                          }
-                        }
-                      })
+          <TextField
+            select
+            label="Trip"
+            value={selectedTripId}
+            onChange={(e) => setSelectedTripId(e.target.value)}
+            fullWidth
+          >
+            <MenuItem value="">No Trip</MenuItem>
+            {Object.values(trips).map((trip) => (
+              <MenuItem key={trip.id} value={trip.id}>
+                <Box sx={{ display: 'flex', flexDirection: 'column' }}>
+                  <Typography>{trip.title}</Typography>
+                  <Typography variant="caption" color="text.secondary">
+                    {trip.start_date && trip.end_date 
+                      ? `${dayjs(trip.start_date).format('MMM D')} - ${dayjs(trip.end_date).format('MMM D, YYYY')}`
+                      : trip.start_date 
+                        ? `From ${dayjs(trip.start_date).format('MMM D, YYYY')}`
+                        : trip.end_date 
+                          ? `Until ${dayjs(trip.end_date).format('MMM D, YYYY')}`
+                          : 'No dates set'
                     }
-                  }}
-                >
-                  <Typography key={`typography-${prediction.place_id}`}>
-                    <Box 
-                      component="span" 
-                      sx={{ fontWeight: 'bold' }}
-                      key={`main-${prediction.place_id}`}
-                    >
-                      {prediction.structured_formatting.main_text}
-                    </Box>
-                    <Box 
-                      component="span" 
-                      sx={{ color: 'text.secondary', ml: 1 }}
-                      key={`secondary-${prediction.place_id}`}
-                    >
-                      {prediction.structured_formatting.secondary_text}
-                    </Box>
                   </Typography>
                 </Box>
-              ))}
-            </Box>
-          )}
+              </MenuItem>
+            ))}
+          </TextField>
 
-          {/* Selected Place */}
-          {place && (
-            <Box sx={{ mt: 1, display: 'flex', alignItems: 'center', gap: 2 }}>
-              <Link 
-                href={place.url} 
-                target="_blank" 
+          {/* Location Search */}
+          <Box sx={{ mt: 2, position: 'relative' }}>
+            <TextField
+              inputRef={inputRef}
+              fullWidth
+              label="Search for a place"
+              placeholder="Start typing to see suggestions..."
+              InputProps={{
+                autoComplete: 'off',
+                role: 'combobox',
+                'aria-autocomplete': 'list'
+              }}
+              inputProps={{
+                autoComplete: 'off',
+                role: 'combobox',
+                'aria-label': 'Search for a place'
+              }}
+            />
+            
+            {/* Predictions Dropdown */}
+            {predictions.length > 0 && (
+              <Box 
                 sx={{ 
-                  display: 'inline-flex',
-                  alignItems: 'center',
-                  fontSize: '0.875rem',
-                  color: 'primary.main'
+                  position: 'absolute',
+                  left: 0,
+                  right: 0,
+                  bgcolor: 'background.paper',
+                  boxShadow: 3,
+                  borderRadius: 1,
+                  mt: 0.5,
+                  zIndex: 2000,
+                  maxHeight: '300px',
+                  overflow: 'auto'
                 }}
               >
-                View on Maps
-              </Link>
-              <Button 
-                size="small" 
-                onClick={() => {
-                  setPlace(null)
-                  setLocation({ lat: 0, lng: 0 })
-                  if (inputRef.current) {
-                    inputRef.current.value = ''
-                  }
-                }}
-              >
-                Remove
-              </Button>
-            </Box>
-          )}
+                {predictions.map((prediction) => (
+                  <Box
+                    key={prediction.place_id}
+                    sx={{
+                      p: 1.5,
+                      cursor: 'pointer',
+                      '&:hover': {
+                        bgcolor: 'action.hover'
+                      }
+                    }}
+                    onClick={() => {
+                      if (inputRef.current) {
+                        inputRef.current.value = prediction.description
+                        setPredictions([]) // Clear predictions
 
-          {/* Manual coordinates as fallback */}
-          {!place && (
-            <Box sx={{ mt: 2, display: 'flex', gap: 2 }}>
-              <Button 
-                variant="outlined" 
-                onClick={getCurrentLocation}
-              >
-                Use Current Location
-              </Button>
-              <TextField
-                size="small"
-                label="Latitude"
-                type="number"
-                value={location.lat}
-                onChange={(e) => setLocation(prev => ({ ...prev, lat: Number(e.target.value) }))}
-              />
-              <TextField
-                size="small"
-                label="Longitude"
-                type="number"
-                value={location.lng}
-                onChange={(e) => setLocation(prev => ({ ...prev, lng: Number(e.target.value) }))}
-              />
-            </Box>
-          )}
-        </Box>
+                        // Get place details
+                        placesService?.getDetails({
+                          placeId: prediction.place_id,
+                          fields: ['place_id', 'geometry', 'name', 'url', 'formatted_address']
+                        }, (place, status) => {
+                          if (status === google.maps.places.PlacesServiceStatus.OK && place) {
+                            if (place.geometry?.location) {
+                              setLocation({
+                                lat: place.geometry.location.lat(),
+                                lng: place.geometry.location.lng()
+                              })
+                              setPlace({
+                                id: place.place_id || '',
+                                name: place.name || '',
+                                url: place.url || '',
+                                location: {
+                                  lat: place.geometry.location.lat(),
+                                  lng: place.geometry.location.lng()
+                                }
+                              })
+                            }
+                          }
+                        })
+                      }
+                    }}
+                  >
+                    <Typography key={`typography-${prediction.place_id}`}>
+                      <Box 
+                        component="span" 
+                        sx={{ fontWeight: 'bold' }}
+                        key={`main-${prediction.place_id}`}
+                      >
+                        {prediction.structured_formatting.main_text}
+                      </Box>
+                      <Box 
+                        component="span" 
+                        sx={{ color: 'text.secondary', ml: 1 }}
+                        key={`secondary-${prediction.place_id}`}
+                      >
+                        {prediction.structured_formatting.secondary_text}
+                      </Box>
+                    </Typography>
+                  </Box>
+                ))}
+              </Box>
+            )}
 
-        {/* Updated Image Upload */}
-        <Box sx={{ mt: 2 }}>
-          <input
-            type="file"
-            accept="image/*"
-            multiple
-            onChange={handleImageSelect}
-            style={{ display: 'none' }}
-            id="image-upload"
-          />
-          <label htmlFor="image-upload">
-            <Button 
-              variant="outlined" 
-              component="span"
-              disabled={images.length >= MAX_IMAGES}
-            >
-              Upload Images ({images.length}/{MAX_IMAGES})
-            </Button>
-          </label>
-          
-          {/* Image Preview */}
-          {images.length > 0 && (
-            <Box sx={{ mt: 1, display: 'flex', gap: 1, flexWrap: 'wrap' }}>
-              {images.map((image, index) => (
-                <Box 
-                  key={index}
+            {/* Selected Place */}
+            {place && (
+              <Box sx={{ mt: 1, display: 'flex', alignItems: 'center', gap: 2 }}>
+                <Link 
+                  href={place.url} 
+                  target="_blank" 
                   sx={{ 
-                    display: 'flex',
+                    display: 'inline-flex',
                     alignItems: 'center',
-                    gap: 1
+                    fontSize: '0.875rem',
+                    color: 'primary.main'
                   }}
                 >
-                  {image.name}
-                  <Button 
-                    size="small"
-                    onClick={() => removeImage(index)}
+                  View on Maps
+                </Link>
+                <Button 
+                  size="small" 
+                  onClick={() => {
+                    setPlace(null)
+                    setLocation({ lat: 0, lng: 0 })
+                    if (inputRef.current) {
+                      inputRef.current.value = ''
+                    }
+                  }}
+                >
+                  Remove
+                </Button>
+              </Box>
+            )}
+
+            {/* Manual coordinates as fallback */}
+            {!place && (
+              <Box sx={{ mt: 2, display: 'flex', gap: 2 }}>
+                <Button 
+                  variant="outlined" 
+                  onClick={getCurrentLocation}
+                >
+                  Use Current Location
+                </Button>
+                <TextField
+                  size="small"
+                  label="Latitude"
+                  type="number"
+                  value={location.lat}
+                  onChange={(e) => setLocation(prev => ({ ...prev, lat: Number(e.target.value) }))}
+                />
+                <TextField
+                  size="small"
+                  label="Longitude"
+                  type="number"
+                  value={location.lng}
+                  onChange={(e) => setLocation(prev => ({ ...prev, lng: Number(e.target.value) }))}
+                />
+              </Box>
+            )}
+          </Box>
+
+          {/* Updated Image Upload */}
+          <Box sx={{ mt: 2 }}>
+            <input
+              type="file"
+              accept="image/*"
+              multiple
+              onChange={handleImageSelect}
+              style={{ display: 'none' }}
+              id="image-upload"
+            />
+            <label htmlFor="image-upload">
+              <Button 
+                variant="outlined" 
+                component="span"
+                disabled={images.length >= MAX_IMAGES}
+              >
+                Upload Images ({images.length}/{MAX_IMAGES})
+              </Button>
+            </label>
+            
+            {/* Image Preview */}
+            {images.length > 0 && (
+              <Box sx={{ mt: 1, display: 'flex', gap: 1, flexWrap: 'wrap' }}>
+                {images.map((image, index) => (
+                  <Box 
+                    key={index}
+                    sx={{ 
+                      display: 'flex',
+                      alignItems: 'center',
+                      gap: 1
+                    }}
                   >
-                    Remove
-                  </Button>
-                </Box>
-              ))}
-            </Box>
-          )}
+                    {image.name}
+                    <Button 
+                      size="small"
+                      onClick={() => removeImage(index)}
+                    >
+                      Remove
+                    </Button>
+                  </Box>
+                ))}
+              </Box>
+            )}
+          </Box>
         </Box>
       </DialogContent>
       <DialogActions>

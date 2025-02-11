@@ -2,15 +2,17 @@ import { AppBar, Toolbar, Button, Box, CircularProgress, Typography } from '@mui
 import { useState, useEffect } from 'react'
 import { supabase } from '../lib/supabaseClient'
 import { loadGoogleMaps } from './GoogleMapsLoader'
-import { fetchPosts } from '../lib/api'
-import { TravelPost } from '../types'
+import { fetchPosts, fetchTrips } from '../lib/api'
+import { TravelPost, Trip, TripsDict } from '../types'
 import CreatePost from './CreatePost'
+import CreateTrip from './CreateTrip'
 import UpdateProfile from './UpdateProfile'
 import Map from './Map'
 
 interface LoadedData {
   google: any
   posts: TravelPost[]
+  trips: TripsDict
   center: { lat: number; lng: number }
 }
 
@@ -36,7 +38,8 @@ interface LoadedData {
  * +------------------------+
  */
 const Layout = () => {
-  const [createOpen, setCreateOpen] = useState(false)
+  const [createPostOpen, setCreatePostOpen] = useState(false)
+  const [createTripOpen, setCreateTripOpen] = useState(false)
   const [profileOpen, setProfileOpen] = useState(false)
   const [loadedData, setLoadedData] = useState<LoadedData | null>(null)
   const [isLoading, setIsLoading] = useState(true)
@@ -50,9 +53,10 @@ const Layout = () => {
       try {
         console.log('Starting to load dependencies')
         // Load all dependencies in parallel
-        const [google, posts, position] = await Promise.all([
+        const [google, posts, trips, position] = await Promise.all([
           loadGoogleMaps(),
           fetchPosts(),
+          fetchTrips(),
           new Promise<GeolocationPosition | null>((resolve) => 
             navigator.geolocation?.getCurrentPosition(resolve, () => resolve(null))
           )
@@ -64,6 +68,7 @@ const Layout = () => {
           setLoadedData({
             google,
             posts,
+            trips,
             center: position ? {
               lat: position.coords.latitude,
               lng: position.coords.longitude
@@ -117,7 +122,21 @@ const Layout = () => {
         posts: [...current.posts, newPost]
       }
     })
-    setCreateOpen(false)
+    setCreatePostOpen(false)
+  }
+
+  const handleTripSuccess = (newTrip: Trip) => {
+    setLoadedData(current => {
+      if (!current) return null
+      return {
+        ...current,
+        trips: {
+          ...current.trips,
+          [newTrip.id]: newTrip  // Add new trip to dictionary using its ID as key
+        }
+      }
+    })
+    setCreateTripOpen(false)
   }
 
   if (!loadedData) return null
@@ -129,8 +148,14 @@ const Layout = () => {
         {/* Toolbar contains buttons, aligned to right with 16px gaps */}
         <Toolbar sx={{ justifyContent: 'flex-end', gap: 2 }}>
           <Button 
-            color="inherit"  // White text
-            onClick={() => setCreateOpen(true)}
+            color="inherit"
+            onClick={() => setCreateTripOpen(true)}
+          >
+            New Trip
+          </Button>
+          <Button 
+            color="inherit"
+            onClick={() => setCreatePostOpen(true)}
           >
             Add Post
           </Button>
@@ -161,17 +186,24 @@ const Layout = () => {
         <Map 
           google={loadedData.google}
           posts={loadedData.posts}
+          trips={loadedData.trips}
           center={loadedData.center}
         />
       </Box>
 
       {/* Modal Dialogs - Hidden by default */}
       <CreatePost 
-        open={createOpen}
-        onClose={() => setCreateOpen(false)} 
+        open={createPostOpen}
+        onClose={() => setCreatePostOpen(false)} 
         onSuccess={handleCreateSuccess}
         google={loadedData.google}
         center={loadedData.center}
+        trips={loadedData.trips}
+      />
+      <CreateTrip
+        open={createTripOpen}
+        onClose={() => setCreateTripOpen(false)}
+        onSuccess={handleTripSuccess}
       />
       <UpdateProfile 
         open={profileOpen}   // Controls visibility

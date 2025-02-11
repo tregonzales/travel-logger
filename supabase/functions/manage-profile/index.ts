@@ -26,7 +26,12 @@ serve(async (req: Request) => {
       }
     )
 
-    const { data: { user }, error: authError } = await supabaseClient.auth.getUser()
+    // Get user from auth header
+    const token = req.headers.get('Authorization')!.replace('Bearer ', '');
+    const {
+      data: { user },
+      error: userError,
+    } = await supabaseClient.auth.getUser(token)
     
     if (authError || !user) {
       return new Response(JSON.stringify({ 

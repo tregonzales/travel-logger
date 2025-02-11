@@ -1,10 +1,11 @@
 import { useEffect, useRef, useState } from 'react'
 import PostDetails from './PostDetails'
-import { TravelPost } from '../types'
+import { TravelPost, TripsDict } from '../types'
 
 interface MapProps {
   google: any
   posts: TravelPost[]
+  trips: TripsDict
   center: { lat: number; lng: number }
 }
 
@@ -13,15 +14,20 @@ const createMarkers = async (
   map: google.maps.Map,
   google: any,
   posts: TravelPost[],
+  trips: TripsDict,
   onPostSelect: (post: TravelPost) => void
 ) => {
   const { AdvancedMarkerElement, PinElement } = await google.maps.importLibrary("marker") as any
   const markers: any[] = []
   
   for (const post of posts) {
+    const trip = post.trip_id ? trips[post.trip_id] : undefined
+    
     const pin = new PinElement({
-      glyph: "📍",
+      glyph: trip?.marker || "📍",  // Use trip marker or default
       title: post.title,
+      background: trip?.color || "#EA4335",
+      borderColor: trip?.color || "#EA4335"
     })
 
     const marker = new AdvancedMarkerElement({
@@ -38,7 +44,7 @@ const createMarkers = async (
   return markers
 }
 
-const Map = ({ google, posts, center }: MapProps) => {
+const Map = ({ google, posts, trips, center }: MapProps) => {
   const [selectedPost, setSelectedPost] = useState<TravelPost | null>(null)
   const mapRef = useRef<HTMLDivElement>(null)
   const googleMapRef = useRef<google.maps.Map | null>(null)
@@ -56,12 +62,15 @@ const Map = ({ google, posts, center }: MapProps) => {
     })
 
     // Wait for map to be fully initialized
-    map.addListener('tilesloaded', () => {
+    const listener = map.addListener('tilesloaded', () => {
       console.log('Map fully loaded, storing reference')
       googleMapRef.current = map
+      // Remove listener since we don't need it anymore
+      console.log('Removing listener')
+      google.maps.event.removeListener(listener)
 
       // Initial marker creation after map is ready
-      createMarkers(map, google, posts, setSelectedPost).then(newMarkers => {
+      createMarkers(map, google, posts, trips, setSelectedPost).then(newMarkers => {
         markersRef.current = newMarkers
       })
     })
@@ -89,12 +98,13 @@ const Map = ({ google, posts, center }: MapProps) => {
         map,
         google,
         posts,
+        trips,
         setSelectedPost
       )
     }
 
     updateMarkers()
-  }, [posts]) // Run when posts change
+  }, [posts, trips]) // Run when posts change and add trips to dependency array
 
   return (
     <>
@@ -103,6 +113,7 @@ const Map = ({ google, posts, center }: MapProps) => {
         open={!!selectedPost}
         onClose={() => setSelectedPost(null)}
         post={selectedPost}
+        trips={trips}
       />
     </>
   )

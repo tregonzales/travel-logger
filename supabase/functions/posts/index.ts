@@ -12,16 +12,12 @@ interface TravelPost {
   place_name?: string
   place_url?: string
   date: string
+  trip_id?: string
 }
 
 serve(async (req: Request) => {
   if (req.method === 'OPTIONS') {
-    return new Response('ok', { 
-      headers: { 
-        ...corsHeaders,
-        'Content-Type': 'application/json'
-      }
-    })
+    return new Response('ok', { headers: corsHeaders })
   }
 
   try {
@@ -38,89 +34,64 @@ serve(async (req: Request) => {
       }
     )
 
-    const { data, error: authError } = await supabaseClient.auth.getUser()
-    const user = data?.user
+    // Get user from auth header
+    const token = req.headers.get('Authorization')!.replace('Bearer ', '');
+    const {
+      data: { user },
+      error: userError,
+    } = await supabaseClient.auth.getUser(token)
 
-    if (authError || !user) {
-      return new Response(JSON.stringify({ 
-        error: 'Unauthorized',
-        details: authError?.message || 'No user found'
-      }), {
-        status: 401,
-        headers: { 
-          ...corsHeaders,
-          'Content-Type': 'application/json'
-        }
-      })
+    if (userError || !user) {
+      throw new Error('Unauthorized')
     }
 
-    if (req.method === 'POST') {
-      const postData: TravelPost = await req.json()
-
-      const { data: newPost, error: createError } = await supabaseClient
-        .from('travel_posts')
-        .insert({
-          title: postData.title,
-          content: postData.content,
-          latitude: postData.latitude,
-          longitude: postData.longitude,
-          image_urls: postData.image_urls,
-          place_id: postData.place_id,
-          place_name: postData.place_name,
-          place_url: postData.place_url,
-          date: postData.date,
-          user_id: user.id
-        })
-        .select()
-
-      if (createError) {
-        console.error('Create post error:', createError)
-        return new Response(JSON.stringify({ error: createError.message }), {
-          status: 500,
-          headers: { 
-            ...corsHeaders,
-            'Content-Type': 'application/json'
-          }
-        })
-      }
-
-      return new Response(JSON.stringify(newPost), {
-        headers: { 
-          ...corsHeaders,
-          'Content-Type': 'application/json'
-        }
-      })
-    } else {
+    // Handle GET request - fetch user's posts
+    if (req.method === 'GET') {
       const { data: posts, error: postsError } = await supabaseClient
         .from('travel_posts')
         .select('*')
         .eq('user_id', user.id)
+        .order('created_at', { ascending: false })
 
       if (postsError) {
-        console.error('Error fetching posts:', postsError)
-        return new Response(
-          JSON.stringify({ error: 'Failed to fetch posts', details: postsError.message }), 
-          { status: 500 }
-        )
+        throw postsError
       }
 
-      return new Response(
-        JSON.stringify(posts),
-        { 
-          headers: { 
-            ...corsHeaders,
-            'Content-Type': 'application/json'
-          } 
-        }
-      )
+      return new Response(JSON.stringify(posts), {
+        headers: { ...corsHeaders, 'Content-Type': 'application/json' }
+      })
     }
-  } catch (error) {
-    return new Response(JSON.stringify({ error: error.message }), { 
-      status: 500,
-      headers: { 
-        ...corsHeaders,
-        'Content-Type': 'application/json'
+
+    // Handle POST request - create new post
+    if (req.method === 'POST') {
+      const postData: TravelPost = await req.json()
+      
+      const { data: newPost, error: createError } = await supabaseClient
+        .from('travel_posts')
+        .insert([
+          {
+            ...postData,
+            user_id: user.id,
+            trip_id: postData.trip_id
+          }
+        ])
+        .select()
+
+      if (createError) {
+        throw createError
       }
+
+      return new Response(JSON.stringify(newPost), {
+        headers: { ...corsHeaders, 'Content-Type': 'application/json' }
+      })
+    }
+
+    throw new Error(`Method ${req.method} not allowed`)
+
+  } catch (error) {
+    return new Response(JSON.stringify({ error: error.message }), {
+      status: 500,
+      headers: { ...corsHeaders, 'Content-Type': 'application/json' }
     })
   }
 }) 

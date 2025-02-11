@@ -1,16 +1,5 @@
 import { supabase } from './supabaseClient'
-
-interface PostData {
-  title: string
-  content: string
-  latitude: number
-  longitude: number
-  image_urls?: string[]
-  place_id?: string
-  place_name?: string
-  place_url?: string
-  date: string
-}
+import { TravelPost, Trip, TripsDict } from '../types'
 
 interface ProfileData {
   username: string
@@ -19,7 +8,7 @@ interface ProfileData {
 
 const FUNCTION_URL = import.meta.env.VITE_FUNCTION_URL
 
-export const createPost = async (data: PostData) => {
+export const createPost = async (data: Omit<TravelPost, 'id' | 'user_id'>) => {
   const { data: { session } } = await supabase.auth.getSession()
   if (!session) {
     throw new Error('Not authenticated')
@@ -27,7 +16,7 @@ export const createPost = async (data: PostData) => {
 
   const response = await fetch(`${FUNCTION_URL}/posts`, {
     method: 'POST',
-    headers: { 
+    headers: {
       'Content-Type': 'application/json',
       'Authorization': `Bearer ${session.access_token}`
     },
@@ -110,4 +99,62 @@ export const fetchPosts = async () => {
   })
   
   return data
+}
+
+export const createTrip = async (data: Omit<Trip, 'id' | 'user_id'>) => {
+  const { data: { session } } = await supabase.auth.getSession()
+  if (!session) {
+    throw new Error('Not authenticated')
+  }
+
+  const response = await fetch(`${FUNCTION_URL}/trips`, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      'Authorization': `Bearer ${session.access_token}`
+    },
+    body: JSON.stringify(data)
+  })
+
+  if (!response.ok) {
+    const error = await response.json()
+    throw new Error(`Failed to create trip: ${error.details || error.error}`)
+  }
+
+  return response.json()
+}
+
+export const fetchTrips = async () => {
+  const { data: { session } } = await supabase.auth.getSession()
+  if (!session) {
+    throw new Error('Not authenticated')
+  }
+
+  const response = await fetch(`${FUNCTION_URL}/trips`, {
+    headers: { 
+      'Content-Type': 'application/json',
+      'Authorization': `Bearer ${session.access_token}`
+    }
+  })
+
+  if (!response.ok) {
+    const error = await response.json()
+    throw new Error(`Failed to fetch trips: ${error.details || error.error}`)
+  }
+
+  const trips = await response.json()
+  
+  // Transform array into dictionary
+  const tripsDict = trips.reduce((acc: TripsDict, trip: Trip) => {
+    acc[trip.id] = trip
+    return acc
+  }, {})
+
+  console.log('Trips received:', {
+    count: trips.length,
+    tripsDict,
+    origin: window.location.origin
+  })
+  
+  return tripsDict
 } 
