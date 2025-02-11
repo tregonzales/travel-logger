@@ -1,157 +1,104 @@
-import { useEffect, useState } from 'react'
-import { GoogleMap } from '@react-google-maps/api'
-import { fetchPosts } from '../lib/api'
-import { useGoogleMapsLoader } from './GoogleMapsLoader'
+import { useEffect, useRef, useState } from 'react'
 import PostDetails from './PostDetails'
-
-/**
- * Map Component
- * 
- * Displays Google Maps with custom markers for travel posts.
- * Takes up entire viewport below AppBar.
- * 
- * Structure:
- * +------------------------+
- * |     Google Map         |
- * |                        |
- * |    📍 <- Markers       | <- Advanced markers with click handlers
- * |                        |
- * |   [User Location]      | <- Centers here if permission granted
- * |                        |
- * +------------------------+
- */
-interface TravelPost {
-  id: string
-  title: string
-  content: string
-  latitude: number
-  longitude: number
-  user_id: string
-  date: string
-  image_urls?: string[]
-  place_name?: string
-  place_url?: string
-}
+import { TravelPost } from '../types'
 
 interface MapProps {
-  refreshTrigger: number
+  google: any
+  posts: TravelPost[]
+  center: { lat: number; lng: number }
 }
 
-const Map = ({ refreshTrigger }: MapProps) => {
-  // Custom hook to handle Google Maps loading
-  const { isLoaded, google } = useGoogleMapsLoader()
+// Pure function that requires all dependencies
+const createMarkers = async (
+  map: google.maps.Map,
+  google: any,
+  posts: TravelPost[],
+  onPostSelect: (post: TravelPost) => void
+) => {
+  const { AdvancedMarkerElement, PinElement } = await google.maps.importLibrary("marker") as any
+  const markers: any[] = []
   
-  // State management
-  const [posts, setPosts] = useState<TravelPost[]>([])  // All travel posts
-  const [center, setCenter] = useState({ lat: 0, lng: 0 })  // Map center coordinates
-  const [error, setError] = useState<string | null>(null)
-  const [isLoading, setIsLoading] = useState(true)
-  const [markers, setMarkers] = useState<any[]>([])  // Active map markers
-  const [map, setMap] = useState<google.maps.Map | null>(null)  // Map instance
+  for (const post of posts) {
+    const pin = new PinElement({
+      glyph: "📍",
+      title: post.title,
+    })
+
+    const marker = new AdvancedMarkerElement({
+      map,
+      position: { lat: post.latitude, lng: post.longitude },
+      title: post.title,
+      content: pin.element
+    })
+
+    marker.addListener('click', () => onPostSelect(post))
+    markers.push(marker)
+  }
+
+  return markers
+}
+
+const Map = ({ google, posts, center }: MapProps) => {
   const [selectedPost, setSelectedPost] = useState<TravelPost | null>(null)
+  const mapRef = useRef<HTMLDivElement>(null)
+  const googleMapRef = useRef<google.maps.Map | null>(null)
+  const markersRef = useRef<any[]>([])
 
-  // Separate the data fetching useEffect
+  // Initialize map once
   useEffect(() => {
-    console.log('Map refresh triggered:', refreshTrigger)
-    const loadData = async () => {
-      try {
-        setIsLoading(true)
-        const data = await fetchPosts()
-        console.log('Fetched new posts:', data) // Debug log
-        setPosts(data)
-      } catch (err) {
-        setError(err instanceof Error ? err.message : 'Failed to load posts')
-      } finally {
-        setIsLoading(false)
-      }
+    if (!mapRef.current) return
+    console.log('Initializing map')
+
+    const map = new google.maps.Map(mapRef.current, {
+      center,
+      zoom: 2,
+      mapId: '63bdf99d27e2be3e'
+    })
+
+    // Wait for map to be fully initialized
+    map.addListener('tilesloaded', () => {
+      console.log('Map fully loaded, storing reference')
+      googleMapRef.current = map
+
+      // Initial marker creation after map is ready
+      createMarkers(map, google, posts, setSelectedPost).then(newMarkers => {
+        markersRef.current = newMarkers
+      })
+    })
+
+    return () => {
+      markersRef.current.forEach(marker => marker.setMap(null))
+      markersRef.current = []
+      googleMapRef.current = null
     }
-
-    loadData()
-  }, [refreshTrigger])
-
-  // Keep the geolocation useEffect separate
-  useEffect(() => {
-    navigator.geolocation.getCurrentPosition(
-      (position) => {
-        setCenter({
-          lat: position.coords.latitude,
-          lng: position.coords.longitude,
-        })
-      },
-      () => {
-        setCenter({ lat: 0, lng: 0 })
-      }
-    )
   }, []) // Only run once on mount
 
-  // Create or update markers when posts/map changes
+  // Handle marker updates when posts change
   useEffect(() => {
-    if (!isLoaded || !map || !google) return
+    const map = googleMapRef.current
+    if (!map) return
+    console.log('Updating markers for posts:', posts.length)
 
-    const createMarkers = async () => {
-      // Clear existing markers from map
-      markers.forEach(marker => marker.map = null)
+    const updateMarkers = async () => {
+      // Clear existing markers
+      markersRef.current.forEach(marker => marker.setMap(null))
+      markersRef.current = []
 
-      // Load advanced marker library
-      const { AdvancedMarkerElement, PinElement } = await google.maps.importLibrary("marker") as any
-
-      // Create new markers for each post
-      const newMarkers = posts.map(post => {
-        // Create custom pin element
-        const pin = new PinElement({
-          glyph: "📍",  // Emoji marker
-          title: post.title,
-        })
-
-        // Create advanced marker with custom pin
-        const marker = new AdvancedMarkerElement({
-          map,
-          position: { lat: post.latitude, lng: post.longitude },
-          title: post.title,
-          content: pin.element
-        })
-
-        // Add click interaction
-        marker.addListener('click', () => {
-          console.log('Marker clicked, post data:', post) // Debug log
-          setSelectedPost(post)
-        })
-
-        return marker
-      })
-
-      setMarkers(newMarkers)
+      // Create new markers
+      markersRef.current = await createMarkers(
+        map,
+        google,
+        posts,
+        setSelectedPost
+      )
     }
 
-    createMarkers()
+    updateMarkers()
+  }, [posts]) // Run when posts change
 
-    // Cleanup markers on unmount
-    return () => {
-      markers.forEach(marker => marker.map = null)
-    }
-  }, [posts, map, isLoaded, google])
-
-  // Loading and error states
-  if (!isLoaded) return <div>Loading maps...</div>
-  if (isLoading) return <div>Loading posts...</div>
-  if (error) return <div>Error: {error}</div>
-
-  // Render map
-  console.log('Rendering Map with selectedPost:', selectedPost) // Debug log
   return (
     <>
-      <GoogleMap
-        mapContainerStyle={{
-          width: '100%',    // Full container width
-          height: '100%'    // Full container height
-        }}
-        center={center}     // Center on user or world
-        zoom={2}            // Initial zoom level
-        onLoad={map => setMap(map)}  // Store map instance
-        options={{
-          mapId: '63bdf99d27e2be3e'  // Custom map style ID
-        }}
-      />
+      <div ref={mapRef} style={{ width: '100%', height: '100%' }} />
       <PostDetails
         open={!!selectedPost}
         onClose={() => setSelectedPost(null)}

@@ -1,8 +1,18 @@
-import { AppBar, Toolbar, Button, Box } from '@mui/material'
-import { useState } from 'react'
+import { AppBar, Toolbar, Button, Box, CircularProgress, Typography } from '@mui/material'
+import { useState, useEffect } from 'react'
 import { supabase } from '../lib/supabaseClient'
+import { loadGoogleMaps } from './GoogleMapsLoader'
+import { fetchPosts } from '../lib/api'
+import { TravelPost } from '../types'
 import CreatePost from './CreatePost'
 import UpdateProfile from './UpdateProfile'
+import Map from './Map'
+
+interface LoadedData {
+  google: any
+  posts: TravelPost[]
+  center: { lat: number; lng: number }
+}
 
 /**
  * Layout Component
@@ -25,20 +35,92 @@ import UpdateProfile from './UpdateProfile'
  * |   Modals (hidden)      | <- Float above when shown
  * +------------------------+
  */
-const Layout = ({ children }: { children: React.ReactNode }) => {
-  // State to control modal visibility
+const Layout = () => {
   const [createOpen, setCreateOpen] = useState(false)
   const [profileOpen, setProfileOpen] = useState(false)
+  const [loadedData, setLoadedData] = useState<LoadedData | null>(null)
+  const [isLoading, setIsLoading] = useState(true)
+  const [error, setError] = useState<string | null>(null)
+
+  // Load everything once on mount
+  useEffect(() => {
+    let mounted = true  // Track if component is mounted
+
+    const loadEverything = async () => {
+      try {
+        console.log('Starting to load dependencies')
+        // Load all dependencies in parallel
+        const [google, posts, position] = await Promise.all([
+          loadGoogleMaps(),
+          fetchPosts(),
+          new Promise<GeolocationPosition | null>((resolve) => 
+            navigator.geolocation?.getCurrentPosition(resolve, () => resolve(null))
+          )
+        ])
+
+        // Only update state if component is still mounted
+        if (mounted) {
+          console.log('All dependencies loaded, updating state')
+          setLoadedData({
+            google,
+            posts,
+            center: position ? {
+              lat: position.coords.latitude,
+              lng: position.coords.longitude
+            } : { lat: 0, lng: 0 }
+          })
+          setIsLoading(false)
+        }
+      } catch (err) {
+        if (mounted) {
+          console.error('Error loading dependencies:', err)
+          setError(err instanceof Error ? err.message : 'An error occurred')
+          setIsLoading(false)
+        }
+      }
+    }
+
+    loadEverything()
+
+    // Cleanup function
+    return () => {
+      mounted = false
+    }
+  }, []) // Empty deps array - only run once on mount
+
+  if (isLoading) {
+    console.log('First mount and showing progress circle')
+    return (
+      <Box sx={{ display: 'flex', justifyContent: 'center', alignItems: 'center', height: '100vh' }}>
+        <CircularProgress />
+      </Box>
+    )
+  }
+
+  if (error) {
+    return (
+      <Box sx={{ display: 'flex', justifyContent: 'center', alignItems: 'center', height: '100vh' }}>
+        <Typography color="error">{error}</Typography>
+      </Box>
+    )
+  }
 
   const handleLogout = async () => {
     await supabase.auth.signOut()
   }
 
-  const handleCreateSuccess = () => {
-    console.log('Create success handler called')
+  const handleCreateSuccess = (newPost: TravelPost) => {
+    setLoadedData(current => {
+      if (!current) return null
+      return {
+        ...current,
+        posts: [...current.posts, newPost]
+      }
+    })
     setCreateOpen(false)
-    window.location.reload()
   }
+
+  if (!loadedData) return null
 
   return (
     <>
@@ -76,7 +158,11 @@ const Layout = ({ children }: { children: React.ReactNode }) => {
         bottom: 0,           // Stretch to bottom
         overflow: 'hidden'   // Prevent scrolling
       }}>
-        {children}           {/* Map component is rendered here */}
+        <Map 
+          google={loadedData.google}
+          posts={loadedData.posts}
+          center={loadedData.center}
+        />
       </Box>
 
       {/* Modal Dialogs - Hidden by default */}
@@ -84,6 +170,8 @@ const Layout = ({ children }: { children: React.ReactNode }) => {
         open={createOpen}
         onClose={() => setCreateOpen(false)} 
         onSuccess={handleCreateSuccess}
+        google={loadedData.google}
+        center={loadedData.center}
       />
       <UpdateProfile 
         open={profileOpen}   // Controls visibility

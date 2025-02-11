@@ -7,12 +7,14 @@ import { DatePicker } from '@mui/x-date-pickers'
 import dayjs, { Dayjs } from 'dayjs'
 import { createPost } from '../lib/api'
 import { supabase } from '../lib/supabaseClient'
-import { useGoogleMapsLoader } from './GoogleMapsLoader'
+import { TravelPost } from '../types'
 
 interface CreatePostProps {
   open: boolean
   onClose: () => void
-  onSuccess: () => void
+  onSuccess: (post: TravelPost) => void
+  google: any
+  center: { lat: number; lng: number }
 }
 
 const MAX_IMAGES = 3
@@ -45,8 +47,7 @@ const MAX_IMAGES = 3
  * +------------------------+
  */
 
-const CreatePost = ({ open, onClose, onSuccess }: CreatePostProps) => {
-  const { isLoaded, google } = useGoogleMapsLoader()
+const CreatePost = ({ open, onClose, onSuccess, google, center }: CreatePostProps) => {
   const [title, setTitle] = useState('')
   const [content, setContent] = useState('')
   const [images, setImages] = useState<File[]>([])
@@ -56,6 +57,7 @@ const CreatePost = ({ open, onClose, onSuccess }: CreatePostProps) => {
     id: string;
     name: string;
     url: string;
+    location: { lat: number; lng: number };
   } | null>(null)
   const inputRef = useRef<HTMLInputElement>(null)
   const [predictions, setPredictions] = useState<google.maps.places.AutocompletePrediction[]>([])
@@ -75,7 +77,7 @@ const CreatePost = ({ open, onClose, onSuccess }: CreatePostProps) => {
         if (!user) throw new Error('Not authenticated')
         
         const fileExt = image.name.split('.').pop()
-        const fileName = `${user.id}/${Math.random()}.${fileExt}`
+        const fileName = `${user.id}/${Date.now()}.${fileExt}`
         
         const { error: uploadError } = await supabase.storage
           .from('travel-images')
@@ -91,8 +93,8 @@ const CreatePost = ({ open, onClose, onSuccess }: CreatePostProps) => {
         .set('minute', date.minute())
         .set('second', date.second())
 
-      // Create post with array of image URLs
-      await createPost({
+      // Create post and get the response
+      const response = await createPost({
         title,
         content,
         latitude: location.lat,
@@ -104,9 +106,10 @@ const CreatePost = ({ open, onClose, onSuccess }: CreatePostProps) => {
         date: userDate.format()
       })
 
-      console.log('Post created, calling onSuccess callback')
-      onSuccess()
-      console.log('onSuccess callback completed')
+      // API returns array with single post
+      const newPost = response[0]
+      console.log('Post created, calling onSuccess callback with:', newPost)
+      onSuccess(newPost)
       
     } catch (error) {
       console.error('Error creating post:', error)
@@ -129,18 +132,15 @@ const CreatePost = ({ open, onClose, onSuccess }: CreatePostProps) => {
   }
 
   const getCurrentLocation = () => {
-    navigator.geolocation.getCurrentPosition(
-      (position) => {
-        console.log('Got location:', position.coords)
-        setLocation({
-          lat: position.coords.latitude,
-          lng: position.coords.longitude
-        })
-      },
-      (error) => {
-        console.error('Error getting location:', error)
+    setPlace({
+      id: '',
+      name: '',
+      url: '',
+      location: {
+        lat: center.lat,
+        lng: center.lng
       }
-    )
+    })
   }
 
   return (
@@ -151,7 +151,7 @@ const CreatePost = ({ open, onClose, onSuccess }: CreatePostProps) => {
       fullWidth
       TransitionProps={{
         onEntered: () => {
-          if (isLoaded && google && inputRef.current) {
+          if (google && inputRef.current) {
             console.log('Dialog transition complete, initializing autocomplete')
             
             // Create services
@@ -191,7 +191,11 @@ const CreatePost = ({ open, onClose, onSuccess }: CreatePostProps) => {
                 setPlace({
                   id: place.place_id || '',
                   name: place.name || '',
-                  url: place.url || ''
+                  url: place.url || '',
+                  location: {
+                    lat: place.geometry.location.lat(),
+                    lng: place.geometry.location.lng()
+                  }
                 })
               }
             })
@@ -290,7 +294,11 @@ const CreatePost = ({ open, onClose, onSuccess }: CreatePostProps) => {
                             setPlace({
                               id: place.place_id || '',
                               name: place.name || '',
-                              url: place.url || ''
+                              url: place.url || '',
+                              location: {
+                                lat: place.geometry.location.lat(),
+                                lng: place.geometry.location.lng()
+                              }
                             })
                           }
                         }

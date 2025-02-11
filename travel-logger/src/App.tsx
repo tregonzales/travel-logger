@@ -2,60 +2,52 @@ import { useEffect, useState } from 'react'
 import { Session } from '@supabase/supabase-js'
 import { BrowserRouter } from 'react-router-dom'
 import { supabase } from './lib/supabaseClient'
-import Layout from './components/Layout'
-import Map from './components/Map'
-import Auth from './components/Auth'
 import { LocalizationProvider } from '@mui/x-date-pickers'
 import { AdapterDayjs } from '@mui/x-date-pickers/AdapterDayjs'
+import Layout from './components/Layout'
+import Auth from './components/Auth'
 
-function App() {
+function useAuth() {
   const [session, setSession] = useState<Session | null>(null)
-  const [loading, setLoading] = useState(true)
 
   useEffect(() => {
-    // Check current session
-    const checkSession = async () => {
-      try {
-        const { data: { session } } = await supabase.auth.getSession()
-        console.log('Current session:', session)
+    console.log('Setting up auth listener')
+    
+    // one day handle the rest of auth if needed: https://supabase.com/docs/reference/javascript/auth-onauthstatechange
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((event, session) => {
+      // Only handle sign in/out events
+      if (event === 'SIGNED_IN' || event === 'SIGNED_OUT') {
+        console.log('Auth state changed:', event)
         setSession(session)
-      } catch (error) {
-        console.error('Session error:', error)
-      } finally {
-        setLoading(false)
       }
-    }
-
-    checkSession()
-
-    // Listen for auth changes
-    const {
-      data: { subscription },
-    } = supabase.auth.onAuthStateChange((_event, session) => {
-      console.log('Auth state changed:', session)
-      setSession(session)
     })
 
     return () => subscription.unsubscribe()
   }, [])
 
-  if (loading) {
-    return <div>Loading...</div>
-  }
+  return session
+}
+
+function MainApp() {
+  console.log('App rendering main app layout')
+  return (
+    <LocalizationProvider dateAdapter={AdapterDayjs}>
+      <BrowserRouter>
+        <Layout />
+      </BrowserRouter>
+    </LocalizationProvider>
+  )
+}
+
+function App() {
+  console.log('app mounting')
+  const session = useAuth()
 
   if (!session?.access_token) {
     return <Auth />
   }
 
-  return (
-    <LocalizationProvider dateAdapter={AdapterDayjs}>
-      <BrowserRouter>
-        <Layout>
-          <Map refreshTrigger={0} />
-        </Layout>
-      </BrowserRouter>
-    </LocalizationProvider>
-  )
+  return <MainApp />
 }
 
 export default App
