@@ -1,4 +1,4 @@
-import { useState, useRef } from 'react'
+import { useState, useRef, useEffect } from 'react'
 import { 
   Dialog, DialogTitle, DialogContent, DialogActions,
   Button, TextField, Box, Typography, Link, MenuItem
@@ -66,6 +66,20 @@ const CreatePost = ({ open, onClose, onSuccess, google, center, trips }: CreateP
   const [date, setDate] = useState<Dayjs>(dayjs())
   const [selectedTripId, setSelectedTripId] = useState<string | ''>('')
 
+  const resetForm = () => {
+    setTitle('')
+    setContent('')
+    setLocation({ lat: 0, lng: 0 })
+    setImages([])
+    setDate(dayjs())
+    setSelectedTripId('')
+    setPredictions([])
+    setPlace(null)
+    if (inputRef.current) {
+      inputRef.current.value = ''
+    }
+  }
+
   const handleSubmit = async () => {
     if (!title || !content) return
     setLoading(true)
@@ -113,6 +127,7 @@ const CreatePost = ({ open, onClose, onSuccess, google, center, trips }: CreateP
       const newPost = response[0]
       console.log('Post created, calling onSuccess callback with:', newPost)
       onSuccess(newPost)
+      resetForm()  // Reset form after successful creation
       
     } catch (error) {
       console.error('Error creating post:', error)
@@ -145,6 +160,13 @@ const CreatePost = ({ open, onClose, onSuccess, google, center, trips }: CreateP
       }
     })
   }
+
+  // Optional: Reset form when dialog is closed
+  useEffect(() => {
+    if (!open) {
+      resetForm()
+    }
+  }, [open])
 
   return (
     <Dialog 

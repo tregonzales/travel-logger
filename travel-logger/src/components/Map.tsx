@@ -58,7 +58,8 @@ const Map = ({ google, posts, trips, center }: MapProps) => {
     const map = new google.maps.Map(mapRef.current, {
       center,
       zoom: 2,
-      mapId: '63bdf99d27e2be3e'
+      mapId: '63bdf99d27e2be3e',
+      gestureHandling: "greedy"
     })
 
     // Wait for map to be fully initialized

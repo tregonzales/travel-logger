@@ -4,6 +4,8 @@ import { useState, useEffect } from 'react'
 import dayjs from 'dayjs'
 import { supabase } from '../lib/supabaseClient'
 import { TravelPost, TripsDict } from '../types'
+import { useSwipeable } from 'react-swipeable'
+
 interface PostDetailsProps {
   open: boolean
   onClose: () => void
@@ -31,13 +33,7 @@ const PostDetails = ({ open, onClose, post, trips }: PostDetailsProps) => {
       setCurrentImageUrl(data.publicUrl)
     }
   }, [currentImage, images])
-
-  if (!post) {
-    return null
-  }
-
-  // Get associated trip if it exists
-  const trip = post.trip_id ? trips?.[post.trip_id] : undefined
+  
 
   const handleNext = () => {
     setCurrentImage((prev) => (prev + 1) % images.length)
@@ -46,6 +42,20 @@ const PostDetails = ({ open, onClose, post, trips }: PostDetailsProps) => {
   const handlePrev = () => {
     setCurrentImage((prev) => (prev - 1 + images.length) % images.length)
   }
+
+  const handlers = useSwipeable({
+    onSwipedLeft: () => handleNext(),
+    onSwipedRight: () => handlePrev(),
+    trackMouse: true,
+    preventScrollOnSwipe: true
+  })
+
+  if (!post) {
+    return null
+  }
+
+  // Get associated trip if it exists
+  const trip = post.trip_id ? trips?.[post.trip_id] : undefined
 
   return (
     <Dialog 
@@ -97,24 +107,63 @@ const PostDetails = ({ open, onClose, post, trips }: PostDetailsProps) => {
                   maxHeight: '500px',
                   objectFit: 'contain',
                   borderRadius: 1,
-                  bgcolor: 'rgba(0,0,0,0.03)'
+                  bgcolor: 'rgba(0,0,0,0.03)',
+                  userSelect: 'none',
+                  WebkitUserSelect: 'none'
+                }}
+              />
+              <Box 
+                {...handlers}
+                sx={{ 
+                  position: 'absolute',
+                  top: 0,
+                  left: 0,
+                  right: 0,
+                  bottom: 0,
+                  cursor: images.length > 1 ? 'grab' : 'default'
                 }}
               />
               {images.length > 1 && (
                 <>
                   <IconButton
                     onClick={handlePrev}
-                    sx={{ position: 'absolute', left: 8, top: '50%', transform: 'translateY(-50%)' }}
+                    sx={{ 
+                      position: 'absolute', 
+                      left: 8, 
+                      top: '50%', 
+                      transform: 'translateY(-50%)',
+                      bgcolor: 'rgba(255,255,255,0.8)',
+                      '&:hover': {
+                        bgcolor: 'rgba(255,255,255,0.9)'
+                      }
+                    }}
                   >
                     {'<'}
                   </IconButton>
                   <IconButton
                     onClick={handleNext}
-                    sx={{ position: 'absolute', right: 8, top: '50%', transform: 'translateY(-50%)' }}
+                    sx={{ 
+                      position: 'absolute', 
+                      right: 8, 
+                      top: '50%', 
+                      transform: 'translateY(-50%)',
+                      bgcolor: 'rgba(255,255,255,0.8)',
+                      '&:hover': {
+                        bgcolor: 'rgba(255,255,255,0.9)'
+                      }
+                    }}
                   >
                     {'>'}
                   </IconButton>
-                  <Box sx={{ position: 'absolute', bottom: 8, left: 0, right: 0, textAlign: 'center' }}>
+                  <Box sx={{ 
+                    position: 'absolute', 
+                    bottom: 8, 
+                    left: 0, 
+                    right: 0, 
+                    textAlign: 'center',
+                    bgcolor: 'rgba(255,255,255,0.8)',
+                    py: 1
+                  }}>
                     {images.map((_, index) => (
                       <Box
                         key={index}
