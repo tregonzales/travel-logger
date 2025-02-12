@@ -59,7 +59,8 @@ const Map = ({ google, posts, trips, center }: MapProps) => {
       center,
       zoom: 2,
       mapId: '63bdf99d27e2be3e',
-      gestureHandling: "greedy"
+      gestureHandling: "greedy",
+      streetViewControl: false  // Disable Street View
     })
 
     // Wait for map to be fully initialized
