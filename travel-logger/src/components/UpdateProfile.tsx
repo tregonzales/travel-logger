@@ -61,7 +61,21 @@ const UpdateProfile = ({ open, onClose }: UpdateProfileProps) => {
   }
 
   return (
-    <Dialog open={open} onClose={onClose}>
+    <Dialog 
+      open={open} 
+      onClose={onClose}
+      sx={{
+        '& .MuiDialog-container': {
+          alignItems: 'center'
+        },
+        '& .MuiDialog-paper': {
+          margin: { xs: '16px', sm: '32px' },
+          width: { xs: 'calc(100% - 32px)', sm: '600px' },
+          maxHeight: { xs: 'calc(100% - 32px)', sm: 'calc(100% - 64px)' },
+          borderRadius: { xs: '12px', sm: '4px' }
+        }
+      }}
+    >
       <DialogTitle>Update Profile</DialogTitle>
       <DialogContent>
         <TextField

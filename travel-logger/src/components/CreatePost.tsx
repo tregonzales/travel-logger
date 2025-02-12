@@ -174,6 +174,17 @@ const CreatePost = ({ open, onClose, onSuccess, google, center, trips }: CreateP
       onClose={onClose} 
       maxWidth="sm" 
       fullWidth
+      sx={{
+        '& .MuiDialog-container': {
+          alignItems: 'center'
+        },
+        '& .MuiDialog-paper': {
+          margin: { xs: '16px', sm: '32px' },
+          width: { xs: 'calc(100% - 32px)', sm: '600px' },
+          maxHeight: { xs: 'calc(100% - 32px)', sm: 'calc(100% - 64px)' },
+          borderRadius: { xs: '12px', sm: '4px' }
+        }
+      }}
       TransitionProps={{
         onEntered: () => {
           if (google && inputRef.current) {

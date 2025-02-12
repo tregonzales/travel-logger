@@ -49,7 +49,23 @@ const CreateTrip = ({ open, onClose, onSuccess }: CreateTripProps) => {
   }
 
   return (
-    <Dialog open={open} onClose={onClose} maxWidth="sm" fullWidth>
+    <Dialog 
+      open={open} 
+      onClose={onClose} 
+      maxWidth="sm" 
+      fullWidth
+      sx={{
+        '& .MuiDialog-container': {
+          alignItems: 'center'
+        },
+        '& .MuiDialog-paper': {
+          margin: { xs: '16px', sm: '32px' },
+          width: { xs: 'calc(100% - 32px)', sm: '600px' },
+          maxHeight: { xs: 'calc(100% - 32px)', sm: 'calc(100% - 64px)' },
+          borderRadius: { xs: '12px', sm: '4px' }
+        }
+      }}
+    >
       <DialogTitle>Create New Trip</DialogTitle>
       <DialogContent>
         <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2, pt: 2 }}>

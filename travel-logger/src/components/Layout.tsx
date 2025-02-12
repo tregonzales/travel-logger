@@ -1,4 +1,4 @@
-import { AppBar, Toolbar, Button, Box, CircularProgress, Typography } from '@mui/material'
+import { Box, CircularProgress, Typography } from '@mui/material'
 import { useState, useEffect } from 'react'
 import { supabase } from '../lib/supabaseClient'
 import { loadGoogleMaps } from './GoogleMapsLoader'
@@ -8,6 +8,7 @@ import CreatePost from './CreatePost'
 import CreateTrip from './CreateTrip'
 import UpdateProfile from './UpdateProfile'
 import Map from './Map'
+import MobileMenu from './MobileMenu'
 
 interface LoadedData {
   google: any
@@ -94,7 +95,6 @@ const Layout = () => {
   }, []) // Empty deps array - only run once on mount
 
   if (isLoading) {
-    console.log('First mount and showing progress circle')
     return (
       <Box sx={{ display: 'flex', justifyContent: 'center', alignItems: 'center', height: '100vh' }}>
         <CircularProgress />
@@ -142,46 +142,19 @@ const Layout = () => {
   if (!loadedData) return null
 
   return (
-    <>
-      {/* Top Navigation Bar */}
-      <AppBar position="fixed">
-        {/* Toolbar contains buttons, aligned to right with 16px gaps */}
-        <Toolbar sx={{ justifyContent: 'flex-end', gap: 2 }}>
-          <Button 
-            color="inherit"
-            onClick={() => setCreateTripOpen(true)}
-          >
-            New Trip
-          </Button>
-          <Button 
-            color="inherit"
-            onClick={() => setCreatePostOpen(true)}
-          >
-            Add Post
-          </Button>
-          <Button 
-            color="inherit" 
-            onClick={() => setProfileOpen(true)}
-          >
-            Edit Profile
-          </Button>
-          <Button 
-            color="inherit"
-            onClick={handleLogout}
-          >
-            Logout
-          </Button>
-        </Toolbar>
-      </AppBar>
-
-      {/* Main Content Container */}
+    <Box sx={{ 
+      width: '100vw',
+      height: '100vh',
+      position: 'relative',  // Create stacking context
+      overflow: 'hidden'     // Prevent scrolling
+    }}>
+      {/* Map container takes full space */}
       <Box sx={{ 
-        position: 'fixed',    // Fixed positioning relative to viewport
-        top: '64px',         // Start below AppBar
-        left: 0,             // Full width
-        right: 0,            // Full width
-        bottom: 0,           // Stretch to bottom
-        overflow: 'hidden'   // Prevent scrolling
+        position: 'absolute',
+        top: 0,
+        left: 0,
+        right: 0,
+        bottom: 0
       }}>
         <Map 
           google={loadedData.google}
@@ -191,7 +164,15 @@ const Layout = () => {
         />
       </Box>
 
-      {/* Modal Dialogs - Hidden by default */}
+      {/* Menu floats above map */}
+      <MobileMenu 
+        onCreatePost={() => setCreatePostOpen(true)}
+        onCreateTrip={() => setCreateTripOpen(true)}
+        onProfile={() => setProfileOpen(true)}
+        onLogout={handleLogout}
+      />
+
+      {/* Modals */}
       <CreatePost 
         open={createPostOpen}
         onClose={() => setCreatePostOpen(false)} 
@@ -206,10 +187,10 @@ const Layout = () => {
         onSuccess={handleTripSuccess}
       />
       <UpdateProfile 
-        open={profileOpen}   // Controls visibility
+        open={profileOpen}
         onClose={() => setProfileOpen(false)} 
       />
-    </>
+    </Box>
   )
 }
 
