@@ -63,6 +63,17 @@ const PostDetails = ({ open, onClose, post, trips }: PostDetailsProps) => {
       onClose={onClose}
       maxWidth="sm"
       fullWidth
+      sx={{
+        '& .MuiDialog-container': {
+          alignItems: 'center'  // Center vertically
+        },
+        '& .MuiDialog-paper': {
+          margin: { xs: '16px', sm: '32px' },  // Add margin on mobile
+          width: { xs: 'calc(100% - 32px)', sm: '600px' },  // Full width minus margins on mobile
+          maxHeight: { xs: 'calc(100% - 32px)', sm: 'calc(100% - 64px)' },  // Full height minus margins
+          borderRadius: { xs: '12px', sm: '4px' }  // Larger radius on mobile
+        }
+      }}
     >
       <DialogTitle sx={{ m: 0, p: 2, display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
         <div style={{ fontSize: '1.25rem', fontWeight: 500 }}>{post.title}</div>
