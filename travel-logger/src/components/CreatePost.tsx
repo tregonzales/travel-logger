@@ -20,6 +20,27 @@ interface CreatePostProps {
 
 const MAX_IMAGES = 3
 
+// Add this helper function at the top level
+const findClosestTrip = (trips: TripsDict): string => {
+  const now = dayjs()
+  let closestTripId = ''
+  let smallestDiff = Infinity
+
+  Object.values(trips).forEach(trip => {
+    if (trip.start_date) {
+      const tripStart = dayjs(trip.start_date)
+      const diff = Math.abs(tripStart.diff(now, 'day'))
+      
+      if (diff < smallestDiff) {
+        smallestDiff = diff
+        closestTripId = trip.id
+      }
+    }
+  })
+
+  return closestTripId
+}
+
 /**
  * CreatePost Component
  * 
@@ -63,7 +84,7 @@ const CreatePost = ({ open, onClose, onSuccess, google, center, trips }: CreateP
   const inputRef = useRef<HTMLInputElement>(null)
   const [predictions, setPredictions] = useState<google.maps.places.AutocompletePrediction[]>([])
   const [placesService, setPlacesService] = useState<google.maps.places.PlacesService | null>(null)
-  const [date, setDate] = useState<Dayjs>(dayjs())
+  const [date, setDate] = useState<Dayjs | null>(dayjs())
   const [selectedTripId, setSelectedTripId] = useState<string | ''>('')
 
   const resetForm = () => {
@@ -105,9 +126,9 @@ const CreatePost = ({ open, onClose, onSuccess, google, center, trips }: CreateP
 
       // Get user's timezone
       const userDate = dayjs(date)
-        .set('hour', date.hour())
-        .set('minute', date.minute())
-        .set('second', date.second())
+        .set('hour', date?.hour() || 0)
+        .set('minute', date?.minute() || 0)
+        .set('second', date?.second() || 0)
 
       // Create post and get the response
       const response = await createPost({
@@ -160,6 +181,14 @@ const CreatePost = ({ open, onClose, onSuccess, google, center, trips }: CreateP
       }
     })
   }
+
+  // Set closest trip when dialog opens
+  useEffect(() => {
+    if (open) {
+      const closestTripId = findClosestTrip(trips)
+      setSelectedTripId(closestTripId)
+    }
+  }, [open, trips])
 
   // Optional: Reset form when dialog is closed
   useEffect(() => {
@@ -243,77 +272,18 @@ const CreatePost = ({ open, onClose, onSuccess, google, center, trips }: CreateP
       <DialogContent>
         <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2, pt: 2 }}>
           <TextField
-            autoFocus
-            margin="dense"
             label="Title"
-            fullWidth
             value={title}
             onChange={(e) => setTitle(e.target.value)}
-          />
-          <TextField
-            margin="dense"
-            label="Content"
-            fullWidth
-            multiline
-            rows={4}
-            value={content}
-            onChange={(e) => setContent(e.target.value)}
-          />
-          
-          <DatePicker
-            label="Date"
-            value={date}
-            onChange={(newDate) => setDate(newDate || dayjs())}
-            sx={{ mt: 2, width: '100%' }}
+            required
           />
 
-          <TextField
-            select
-            label="Trip"
-            value={selectedTripId}
-            onChange={(e) => setSelectedTripId(e.target.value)}
-            fullWidth
-          >
-            <MenuItem value="">No Trip</MenuItem>
-            {Object.values(trips).map((trip) => (
-              <MenuItem key={trip.id} value={trip.id}>
-                <Box sx={{ display: 'flex', flexDirection: 'column' }}>
-                  <Typography>{trip.title}</Typography>
-                  <Typography variant="caption" color="text.secondary">
-                    {trip.start_date && trip.end_date 
-                      ? `${dayjs(trip.start_date).format('MMM D')} - ${dayjs(trip.end_date).format('MMM D, YYYY')}`
-                      : trip.start_date 
-                        ? `From ${dayjs(trip.start_date).format('MMM D, YYYY')}`
-                        : trip.end_date 
-                          ? `Until ${dayjs(trip.end_date).format('MMM D, YYYY')}`
-                          : 'No dates set'
-                    }
-                  </Typography>
-                </Box>
-              </MenuItem>
-            ))}
-          </TextField>
-
-          {/* Location Search */}
-          <Box sx={{ mt: 2, position: 'relative' }}>
+          <Box>
             <TextField
               inputRef={inputRef}
-              fullWidth
               label="Search for a place"
-              placeholder="Start typing to see suggestions..."
-              InputProps={{
-                autoComplete: 'off',
-                role: 'combobox',
-                'aria-autocomplete': 'list'
-              }}
-              inputProps={{
-                autoComplete: 'off',
-                role: 'combobox',
-                'aria-label': 'Search for a place'
-              }}
+              fullWidth
             />
-            
-            {/* Predictions Dropdown */}
             {predictions.length > 0 && (
               <Box 
                 sx={{ 
@@ -390,8 +360,6 @@ const CreatePost = ({ open, onClose, onSuccess, google, center, trips }: CreateP
                 ))}
               </Box>
             )}
-
-            {/* Selected Place */}
             {place && (
               <Box sx={{ mt: 1, display: 'flex', alignItems: 'center', gap: 2 }}>
                 <Link 
@@ -420,8 +388,6 @@ const CreatePost = ({ open, onClose, onSuccess, google, center, trips }: CreateP
                 </Button>
               </Box>
             )}
-
-            {/* Manual coordinates as fallback */}
             {!place && (
               <Box sx={{ mt: 2, display: 'flex', gap: 2 }}>
                 <Button 
@@ -448,7 +414,47 @@ const CreatePost = ({ open, onClose, onSuccess, google, center, trips }: CreateP
             )}
           </Box>
 
-          {/* Updated Image Upload */}
+          <TextField
+            label="Content"
+            value={content}
+            onChange={(e) => setContent(e.target.value)}
+            multiline
+            rows={4}
+            required
+          />
+
+          <DatePicker
+            label="Date"
+            value={date}
+            onChange={(newValue: Dayjs | null) => setDate(newValue || dayjs())}
+          />
+
+          <TextField
+            select
+            label="Trip (optional)"
+            value={selectedTripId}
+            onChange={(e) => setSelectedTripId(e.target.value)}
+          >
+            <MenuItem value="">No Trip</MenuItem>
+            {Object.values(trips).map((trip) => (
+              <MenuItem key={trip.id} value={trip.id}>
+                <Box sx={{ display: 'flex', flexDirection: 'column' }}>
+                  <Typography>{trip.title}</Typography>
+                  <Typography variant="caption" color="text.secondary">
+                    {trip.start_date && trip.end_date 
+                      ? `${dayjs(trip.start_date).format('MMM D')} - ${dayjs(trip.end_date).format('MMM D, YYYY')}`
+                      : trip.start_date 
+                        ? `From ${dayjs(trip.start_date).format('MMM D, YYYY')}`
+                        : trip.end_date 
+                          ? `Until ${dayjs(trip.end_date).format('MMM D, YYYY')}`
+                          : 'No dates set'
+                    }
+                  </Typography>
+                </Box>
+              </MenuItem>
+            ))}
+          </TextField>
+
           <Box sx={{ mt: 2 }}>
             <input
               type="file"
@@ -468,7 +474,6 @@ const CreatePost = ({ open, onClose, onSuccess, google, center, trips }: CreateP
               </Button>
             </label>
             
-            {/* Image Preview */}
             {images.length > 0 && (
               <Box sx={{ mt: 1, display: 'flex', gap: 1, flexWrap: 'wrap' }}>
                 {images.map((image, index) => (
