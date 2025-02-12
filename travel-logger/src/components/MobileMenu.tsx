@@ -1,6 +1,5 @@
 import { SpeedDial, SpeedDialAction } from '@mui/material'
-import { Menu, Add, Map, PostAdd, Person, Logout } from '@mui/icons-material'
-import { useNavigate } from 'react-router-dom'
+import { Menu, Add, PostAdd, Person, Logout } from '@mui/icons-material'
 
 interface MobileMenuProps {
   onCreatePost: () => void
@@ -10,7 +9,6 @@ interface MobileMenuProps {
 }
 
 const MobileMenu = ({ onCreatePost, onCreateTrip, onProfile, onLogout }: MobileMenuProps) => {
-  const navigate = useNavigate()
 
   const actions = [
     { icon: <Add />, name: 'Create Post', onClick: onCreatePost },
