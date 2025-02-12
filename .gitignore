@@ -24,9 +24,9 @@
 # Supabase
 **/supabase/.temp/
 **/supabase/.branches/
+**/supabase/config.toml
 
 # Local dev
 **/docker-compose.yml
 **/.docker/ 
 
-supabase/config.toml supabase/config.toml

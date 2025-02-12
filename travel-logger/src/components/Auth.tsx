@@ -47,15 +47,12 @@ const AuthPage = () => {
       alignItems: 'center',
       justifyContent: 'center',
       backgroundColor: '#e3f2fd',
-      padding: '16px'  // Add padding for mobile edges
+      padding: '16px'
     }}>
-      <div style={{ 
-        width: '100%', 
-        maxWidth: '400px'  // Slightly smaller max-width
-      }}>
+      <div style={{ width: '100%', maxWidth: '400px' }}>
         <Auth
           supabaseClient={supabase}
-          providers={['google']}
+          providers={[]}
           appearance={{
             theme: customTheme,
             style: {
@@ -71,15 +68,15 @@ const AuthPage = () => {
                 width: '100%',
                 height: '40px',
                 margin: '4px 0',
-                padding: '0 12px'  // Add padding inside inputs
+                padding: '0 12px'
               },
               label: {
                 color: 'black',
-                padding: '0 0 8px'  // Add space below labels
+                padding: '0 0 8px'
               },
               anchor: {
                 width: '100%',
-                textAlign: 'center'  // Center links
+                textAlign: 'center'
               }
             }
           }}
