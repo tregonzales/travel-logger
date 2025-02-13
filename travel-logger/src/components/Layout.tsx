@@ -10,6 +10,7 @@ import UpdateProfile from './UpdateProfile'
 import Map from './Map'
 import BottomNav from './BottomNav'
 import dayjs from 'dayjs'
+import { getCurrentPosition } from '../lib/geolocation'
 
 interface LoadedData {
   google: any
@@ -65,27 +66,22 @@ const Layout = () => {
     const loadEverything = async () => {
       try {
         console.log('Starting to load dependencies')
-        // Load all dependencies in parallel
+        
+        // Load remaining dependencies
         const [google, posts, trips, position] = await Promise.all([
           loadGoogleMaps(),
           fetchPosts(),
           fetchTrips().then(sortTripsDict),
-          new Promise<GeolocationPosition | null>((resolve) => 
-            navigator.geolocation?.getCurrentPosition(resolve, () => resolve(null))
-          )
+          getCurrentPosition()
         ])
 
-        // Only update state if component is still mounted
         if (mounted) {
           console.log('All dependencies loaded, updating state')
           setLoadedData({
             google,
             posts,
             trips,
-            center: position ? {
-              lat: position.coords.latitude,
-              lng: position.coords.longitude
-            } : { lat: 0, lng: 0 }
+            center: position
           })
           setIsLoading(false)
         }

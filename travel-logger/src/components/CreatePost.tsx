@@ -79,7 +79,6 @@ const CreatePost = ({ open, onClose, onSuccess, google, center, trips }: CreateP
     id: string;
     name: string;
     url: string;
-    location: { lat: number; lng: number };
   } | null>(null)
   const inputRef = useRef<HTMLInputElement>(null)
   const [predictions, setPredictions] = useState<google.maps.places.AutocompletePrediction[]>([])
@@ -171,14 +170,14 @@ const CreatePost = ({ open, onClose, onSuccess, google, center, trips }: CreateP
   }
 
   const getCurrentLocation = () => {
+    setLocation({
+      lat: center.lat,
+      lng: center.lng      
+    })
     setPlace({
       id: '',
-      name: '',
-      url: '',
-      location: {
-        lat: center.lat,
-        lng: center.lng
-      }
+      name: 'Current Location',
+      url: `https://maps.google.com/maps?q=${center.lat},${center.lng}`
     })
   }
 
@@ -256,11 +255,7 @@ const CreatePost = ({ open, onClose, onSuccess, google, center, trips }: CreateP
                 setPlace({
                   id: place.place_id || '',
                   name: place.name || '',
-                  url: place.url || '',
-                  location: {
-                    lat: place.geometry.location.lat(),
-                    lng: place.geometry.location.lng()
-                  }
+                  url: place.url || ''
                 })
               }
             })
@@ -328,11 +323,7 @@ const CreatePost = ({ open, onClose, onSuccess, google, center, trips }: CreateP
                               setPlace({
                                 id: place.place_id || '',
                                 name: place.name || '',
-                                url: place.url || '',
-                                location: {
-                                  lat: place.geometry.location.lat(),
-                                  lng: place.geometry.location.lng()
-                                }
+                                url: place.url || ''
                               })
                             }
                           }
