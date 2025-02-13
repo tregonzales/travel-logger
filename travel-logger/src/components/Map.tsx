@@ -7,6 +7,7 @@ interface MapProps {
   posts: TravelPost[]
   trips: TripsDict
   center: { lat: number; lng: number }
+  onInitialized?: () => void  // Add optional callback
 }
 
 // Pure function that requires all dependencies
@@ -20,31 +21,49 @@ const createMarkers = async (
   const { AdvancedMarkerElement, PinElement } = await google.maps.importLibrary("marker") as any
   const markers: any[] = []
   
-  for (const post of posts) {
+  // Create all markers first but don't add them to map
+  const markerPromises = posts.map(async (post, index) => {
     const trip = post.trip_id ? trips[post.trip_id] : undefined
     
     const pin = new PinElement({
-      glyph: trip?.marker || "📍",  // Use trip marker or default
+      glyph: trip?.marker || "📍",
       title: post.title,
       background: trip?.color || "#EA4335",
       borderColor: trip?.color || "#EA4335"
     })
 
+    const content = pin.element
+    content.style.opacity = '0'
+    
+    // Add animation end listener
+    content.addEventListener('animationend', () => {
+      content.classList.remove('drop')
+      content.style.opacity = '1'
+    })
+
     const marker = new AdvancedMarkerElement({
-      map,
       position: { lat: post.latitude, lng: post.longitude },
       title: post.title,
-      content: pin.element
+      content
     })
 
     marker.addListener('click', () => onPostSelect(post))
-    markers.push(marker)
-  }
 
+    // Stagger the appearance
+    await new Promise(resolve => setTimeout(resolve, index * 100))
+    marker.setMap(map)
+    
+    // Add drop class to trigger animation
+    content.classList.add('drop')
+    
+    return marker
+  })
+
+  markers.push(...(await Promise.all(markerPromises)))
   return markers
 }
 
-const Map = ({ google, posts, trips, center }: MapProps) => {
+const Map = ({ google, posts, trips, center, onInitialized }: MapProps) => {
   const [selectedPost, setSelectedPost] = useState<TravelPost | null>(null)
   const mapRef = useRef<HTMLDivElement>(null)
   const googleMapRef = useRef<google.maps.Map | null>(null)
@@ -53,6 +72,7 @@ const Map = ({ google, posts, trips, center }: MapProps) => {
   // Initialize map once
   useEffect(() => {
     if (!mapRef.current) return
+
     console.log('Initializing map')
 
     const map = new google.maps.Map(mapRef.current, {
@@ -63,10 +83,14 @@ const Map = ({ google, posts, trips, center }: MapProps) => {
       streetViewControl: false  // Disable Street View
     })
 
+    console.log('Map initialized with object:', map)
+
     // Wait for map to be fully initialized
     const listener = map.addListener('tilesloaded', () => {
       console.log('Map fully loaded, storing reference')
       googleMapRef.current = map
+      // Call the initialization callback
+      onInitialized?.()
       // Remove listener since we don't need it anymore
       console.log('Removing listener')
       google.maps.event.removeListener(listener)

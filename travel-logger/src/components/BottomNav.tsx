@@ -1,0 +1,219 @@
+import { useState } from 'react'
+import { useLocation, useNavigate } from 'react-router-dom'
+import { TripsDict } from '../types'
+import { 
+  Box, 
+  BottomNavigation, 
+  BottomNavigationAction,
+  Drawer,
+  List,
+  ListItem,
+  ListItemIcon,
+  ListItemText,
+  IconButton,
+  Typography
+} from '@mui/material'
+import {
+  MapIcon,
+  ListBulletIcon,
+  PlusCircleIcon,
+  UserGroupIcon,
+  UserIcon
+} from '@heroicons/react/24/outline'
+import dayjs from 'dayjs'
+
+interface BottomNavProps {
+  onCreatePost: () => void
+  onCreateTrip: () => void
+  onProfile: () => void
+  trips: TripsDict
+}
+
+const BottomNav = ({ onCreatePost, onCreateTrip, onProfile, trips }: BottomNavProps) => {
+  const [createMenuOpen, setCreateMenuOpen] = useState(false)
+  const [tripsDrawerOpen, setTripsDrawerOpen] = useState(false)
+  const [friendsDrawerOpen, setFriendsDrawerOpen] = useState(false)
+  const [isCreateActive, setIsCreateActive] = useState(false)
+  const location = useLocation()
+  const navigate = useNavigate()
+
+  const handleCreateClick = () => {
+    setIsCreateActive(true)
+    setCreateMenuOpen(true)
+    // Reset active state after animation
+    setTimeout(() => setIsCreateActive(false), 200)
+  }
+
+  const handleTripsClick = () => {
+    setTripsDrawerOpen(true)
+  }
+
+  const handleFriendsClick = () => {
+    setFriendsDrawerOpen(true)
+  }
+
+  return (
+    <>
+      <Box
+        sx={{
+          position: 'fixed',
+          bottom: 0,
+          left: 0,
+          right: 0,
+          zIndex: 1000,
+          pb: 'env(safe-area-inset-bottom)',
+          backdropFilter: 'blur(10px)',
+          backgroundColor: 'rgba(255, 255, 255, 0.9)'
+        }}
+      >
+        <BottomNavigation
+          value={location.pathname}
+          sx={{ 
+            height: 64,
+            '& .MuiBottomNavigationAction-root': {
+              transition: 'background-color 0.2s',
+              '&:active': {
+                backgroundColor: 'rgba(0, 0, 0, 0.1)'
+              }
+            }
+          }}
+        >
+          <BottomNavigationAction
+            label="Map"
+            value="/map"
+            onClick={() => navigate('/map')}
+            icon={<Box component={MapIcon} sx={{ width: 24, height: 24 }} />}
+          />
+          <BottomNavigationAction
+            label="Trips"
+            value="/trips"
+            onClick={handleTripsClick}
+            icon={<Box component={ListBulletIcon} sx={{ width: 24, height: 24 }} />}
+          />
+          <BottomNavigationAction
+            label="Create"
+            icon={<Box component={PlusCircleIcon} sx={{ width: 24, height: 24 }} />}
+            onClick={handleCreateClick}
+            sx={{ 
+              '& .MuiBottomNavigationAction-label': { 
+                color: 'primary.main' 
+              },
+              backgroundColor: isCreateActive ? 'rgba(0, 0, 0, 0.1)' : 'transparent',
+              transition: 'background-color 0.2s'
+            }}
+          />
+          <BottomNavigationAction
+            label="Friends"
+            value="/friends"
+            onClick={handleFriendsClick}
+            icon={<Box component={UserGroupIcon} sx={{ width: 24, height: 24 }} />}
+          />
+          <BottomNavigationAction
+            label="Profile"
+            value="/profile"
+            onClick={onProfile}
+            icon={<Box component={UserIcon} sx={{ width: 24, height: 24 }} />}
+          />
+        </BottomNavigation>
+      </Box>
+
+      <Drawer
+        anchor="bottom"
+        open={createMenuOpen}
+        onClose={() => setCreateMenuOpen(false)}
+      >
+        <List sx={{ pb: 'env(safe-area-inset-bottom)' }}>
+          <ListItem 
+            onClick={() => {
+              setCreateMenuOpen(false)
+              onCreatePost()
+            }}
+            sx={{
+              transition: 'background-color 0.2s',
+              '&:active': {
+                backgroundColor: 'rgba(0, 0, 0, 0.1)'
+              }
+            }}
+          >
+            <ListItemIcon>
+              <MapIcon width={24} height={24} />
+            </ListItemIcon>
+            <ListItemText primary="Create Post" />
+          </ListItem>
+          <ListItem 
+            onClick={() => {
+              setCreateMenuOpen(false)
+              onCreateTrip()
+            }}
+            sx={{
+              transition: 'background-color 0.2s',
+              '&:active': {
+                backgroundColor: 'rgba(0, 0, 0, 0.1)'
+              }
+            }}
+          >
+            <ListItemIcon>
+              <ListBulletIcon width={24} height={24} />
+            </ListItemIcon>
+            <ListItemText primary="Create Trip" />
+          </ListItem>
+        </List>
+      </Drawer>
+
+      <Drawer
+        anchor="bottom"
+        open={tripsDrawerOpen}
+        onClose={() => setTripsDrawerOpen(false)}
+      >
+        <List sx={{ 
+          pb: 'env(safe-area-inset-bottom)',
+          maxHeight: '70vh',
+          overflow: 'auto'
+        }}>
+          {Object.values(trips).map((trip) => (
+            <ListItem 
+              key={trip.id}
+              sx={{
+                transition: 'background-color 0.2s',
+                '&:active': {
+                  backgroundColor: 'rgba(0, 0, 0, 0.1)'
+                }
+              }}
+            >
+              <ListItemIcon>
+                <ListBulletIcon width={24} height={24} />
+              </ListItemIcon>
+              <ListItemText 
+                primary={trip.title}
+                secondary={`${dayjs(trip.start_date).format('MMM D')} - ${dayjs(trip.end_date).format('MMM D, YYYY')}`}
+              />
+            </ListItem>
+          ))}
+        </List>
+      </Drawer>
+
+      {/* Friends Coming Soon Drawer */}
+      <Drawer
+        anchor="bottom"
+        open={friendsDrawerOpen}
+        onClose={() => setFriendsDrawerOpen(false)}
+      >
+        <Box sx={{ 
+          p: 4, 
+          textAlign: 'center',
+          pb: 'env(safe-area-inset-bottom)'
+        }}>
+          <UserGroupIcon width={48} height={48} style={{ marginBottom: 16 }} />
+          <Typography variant="h6" gutterBottom>
+            Friends Feature Coming Soon!
+          </Typography>
+          <Typography color="text.secondary">
+            Share your travels with friends and see where they've been.
+          </Typography>
+        </Box>
+      </Drawer>
+    </>
+  )
+}
+
+export default BottomNav 

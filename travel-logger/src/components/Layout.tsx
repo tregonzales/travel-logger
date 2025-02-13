@@ -8,7 +8,7 @@ import CreatePost from './CreatePost'
 import CreateTrip from './CreateTrip'
 import UpdateProfile from './UpdateProfile'
 import Map from './Map'
-import MobileMenu from './MobileMenu'
+import BottomNav from './BottomNav'
 
 interface LoadedData {
   google: any
@@ -45,6 +45,7 @@ const Layout = () => {
   const [loadedData, setLoadedData] = useState<LoadedData | null>(null)
   const [isLoading, setIsLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
+  const [mapInitialized, setMapInitialized] = useState(false)
 
   // Load everything once on mount
   useEffect(() => {
@@ -139,6 +140,10 @@ const Layout = () => {
     setCreateTripOpen(false)
   }
 
+  const handleMapInitialized = () => {
+    setMapInitialized(true)
+  }
+
   if (!loadedData) return null
 
   return (
@@ -161,18 +166,21 @@ const Layout = () => {
           posts={loadedData.posts}
           trips={loadedData.trips}
           center={loadedData.center}
+          onInitialized={handleMapInitialized}
         />
       </Box>
 
-      {/* Menu floats above map */}
-      <MobileMenu 
-        onCreatePost={() => setCreatePostOpen(true)}
-        onCreateTrip={() => setCreateTripOpen(true)}
-        onProfile={() => setProfileOpen(true)}
-        onLogout={handleLogout}
-      />
+      {/* Only render nav after map is initialized */}
+      {mapInitialized && (
+        <BottomNav
+          onCreatePost={() => setCreatePostOpen(true)}
+          onCreateTrip={() => setCreateTripOpen(true)} 
+          onProfile={() => setProfileOpen(true)}
+          trips={loadedData.trips}
+        />
+      )}
 
-      {/* Modals */}
+      {/* Modals float above everything */}
       <CreatePost 
         open={createPostOpen}
         onClose={() => setCreatePostOpen(false)} 
