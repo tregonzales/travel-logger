@@ -10,7 +10,6 @@ import {
   ListItem,
   ListItemIcon,
   ListItemText,
-  IconButton,
   Typography
 } from '@mui/material'
 import {
@@ -18,7 +17,8 @@ import {
   ListBulletIcon,
   PlusCircleIcon,
   UserGroupIcon,
-  UserIcon
+  UserIcon,
+  ArrowRightStartOnRectangleIcon as LogoutIcon
 } from '@heroicons/react/24/outline'
 import dayjs from 'dayjs'
 
@@ -27,12 +27,14 @@ interface BottomNavProps {
   onCreateTrip: () => void
   onProfile: () => void
   trips: TripsDict
+  handleLogout: () => void
 }
 
-const BottomNav = ({ onCreatePost, onCreateTrip, onProfile, trips }: BottomNavProps) => {
+const BottomNav = ({ onCreatePost, onCreateTrip, onProfile, trips, handleLogout }: BottomNavProps) => {
   const [createMenuOpen, setCreateMenuOpen] = useState(false)
   const [tripsDrawerOpen, setTripsDrawerOpen] = useState(false)
   const [friendsDrawerOpen, setFriendsDrawerOpen] = useState(false)
+  const [profileDrawerOpen, setProfileDrawerOpen] = useState(false)
   const [isCreateActive, setIsCreateActive] = useState(false)
   const location = useLocation()
   const navigate = useNavigate()
@@ -50,6 +52,10 @@ const BottomNav = ({ onCreatePost, onCreateTrip, onProfile, trips }: BottomNavPr
 
   const handleFriendsClick = () => {
     setFriendsDrawerOpen(true)
+  }
+
+  const handleProfileClick = () => {
+    setProfileDrawerOpen(true)
   }
 
   return (
@@ -111,7 +117,7 @@ const BottomNav = ({ onCreatePost, onCreateTrip, onProfile, trips }: BottomNavPr
           <BottomNavigationAction
             label="Profile"
             value="/profile"
-            onClick={onProfile}
+            onClick={handleProfileClick}
             icon={<Box component={UserIcon} sx={{ width: 24, height: 24 }} />}
           />
         </BottomNavigation>
@@ -211,6 +217,56 @@ const BottomNav = ({ onCreatePost, onCreateTrip, onProfile, trips }: BottomNavPr
             Share your travels with friends and see where they've been.
           </Typography>
         </Box>
+      </Drawer>
+
+      {/* Profile Options Drawer */}
+      <Drawer
+        anchor="bottom"
+        open={profileDrawerOpen}
+        onClose={() => setProfileDrawerOpen(false)}
+      >
+        <List sx={{ pb: 'env(safe-area-inset-bottom)' }}>
+          <ListItem 
+            onClick={() => {
+              setProfileDrawerOpen(false)
+              onProfile()
+            }}
+            sx={{
+              transition: 'background-color 0.2s',
+              '&:active': {
+                backgroundColor: 'rgba(0, 0, 0, 0.1)'
+              }
+            }}
+          >
+            <ListItemIcon>
+              <UserIcon width={24} height={24} />
+            </ListItemIcon>
+            <ListItemText 
+              primary="Update Username"
+              secondary="Change how your name appears to others"
+            />
+          </ListItem>
+          <ListItem 
+            onClick={() => {
+              setProfileDrawerOpen(false)
+              handleLogout()
+            }}
+            sx={{
+              transition: 'background-color 0.2s',
+              '&:active': {
+                backgroundColor: 'rgba(0, 0, 0, 0.1)'
+              }
+            }}
+          >
+            <ListItemIcon>
+              <LogoutIcon width={24} height={24} />
+            </ListItemIcon>
+            <ListItemText 
+              primary="Logout"
+              secondary="Sign out of your account"
+            />
+          </ListItem>
+        </List>
       </Drawer>
     </>
   )

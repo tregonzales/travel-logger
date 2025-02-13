@@ -9,6 +9,7 @@ import CreateTrip from './CreateTrip'
 import UpdateProfile from './UpdateProfile'
 import Map from './Map'
 import BottomNav from './BottomNav'
+import dayjs from 'dayjs'
 
 interface LoadedData {
   google: any
@@ -47,6 +48,16 @@ const Layout = () => {
   const [error, setError] = useState<string | null>(null)
   const [mapInitialized, setMapInitialized] = useState(false)
 
+  const sortTripsDict = (unsortedTrips: TripsDict): TripsDict => {
+    const trips: TripsDict = {}
+    Object.values(unsortedTrips)
+      .sort((a, b) => dayjs(a.start_date).valueOf() - dayjs(b.start_date).valueOf())
+      .forEach(trip => {
+        trips[trip.id] = trip
+      })
+    return trips
+  }
+
   // Load everything once on mount
   useEffect(() => {
     let mounted = true  // Track if component is mounted
@@ -58,7 +69,7 @@ const Layout = () => {
         const [google, posts, trips, position] = await Promise.all([
           loadGoogleMaps(),
           fetchPosts(),
-          fetchTrips(),
+          fetchTrips().then(sortTripsDict),
           new Promise<GeolocationPosition | null>((resolve) => 
             navigator.geolocation?.getCurrentPosition(resolve, () => resolve(null))
           )
@@ -129,12 +140,13 @@ const Layout = () => {
   const handleTripSuccess = (newTrip: Trip) => {
     setLoadedData(current => {
       if (!current) return null
+      const updatedTrips = {
+        ...current.trips,
+        [newTrip.id]: newTrip
+      }
       return {
         ...current,
-        trips: {
-          ...current.trips,
-          [newTrip.id]: newTrip  // Add new trip to dictionary using its ID as key
-        }
+        trips: sortTripsDict(updatedTrips)
       }
     })
     setCreateTripOpen(false)
@@ -177,6 +189,7 @@ const Layout = () => {
           onCreateTrip={() => setCreateTripOpen(true)} 
           onProfile={() => setProfileOpen(true)}
           trips={loadedData.trips}
+          handleLogout={handleLogout}
         />
       )}
 
