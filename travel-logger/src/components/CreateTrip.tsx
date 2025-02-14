@@ -1,8 +1,14 @@
 import { useState } from 'react'
 import { 
-  Dialog, DialogTitle, DialogContent, DialogActions,
-  Button, TextField, Box
+  Box,
+  Button,
+  Drawer,
+  IconButton,
+  Stack,
+  TextField,
+  Typography 
 } from '@mui/material'
+import { Close as CloseIcon } from '@mui/icons-material'
 import { DatePicker } from '@mui/x-date-pickers'
 import dayjs, { Dayjs } from 'dayjs'
 import { createTrip } from '../lib/api'
@@ -39,8 +45,17 @@ const CreateTrip = ({ open, onClose, onSuccess }: CreateTripProps) => {
 
       const newTrip = response[0]
       console.log('Trip created:', newTrip)
-      onSuccess(newTrip)
       
+      // Reset form
+      setTitle('')
+      setContent('')
+      setStartDate(dayjs())  // Reset to today
+      setEndDate(dayjs())    // Reset to today
+      setColor('#3B82F6')
+      setMarker('📍')
+      
+      onSuccess(newTrip)  // Call only once
+      onClose()
     } catch (error) {
       console.error('Error creating trip:', error)
     } finally {
@@ -49,77 +64,86 @@ const CreateTrip = ({ open, onClose, onSuccess }: CreateTripProps) => {
   }
 
   return (
-    <Dialog 
-      open={open} 
-      onClose={onClose} 
-      maxWidth="sm" 
-      fullWidth
-      sx={{
-        '& .MuiDialog-container': {
-          alignItems: 'center'
-        },
-        '& .MuiDialog-paper': {
-          margin: { xs: '16px', sm: '32px' },
-          width: { xs: 'calc(100% - 32px)', sm: '600px' },
-          maxHeight: { xs: 'calc(100% - 32px)', sm: 'calc(100% - 64px)' },
-          borderRadius: { xs: '12px', sm: '4px' }
+    <Drawer
+      anchor="bottom"
+      open={open}
+      onClose={onClose}
+      PaperProps={{
+        sx: { 
+          width: '100%',
+          height: '90vh',
+          borderTopLeftRadius: 16,
+          borderTopRightRadius: 16
         }
       }}
     >
-      <DialogTitle>Create New Trip</DialogTitle>
-      <DialogContent>
-        <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2, pt: 2 }}>
+      <Box sx={{ p: 3, height: '100%', display: 'flex', flexDirection: 'column' }}>
+        <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 3 }}>
+          <IconButton onClick={onClose} size="small" sx={{ mr: 2 }}>
+            <CloseIcon />
+          </IconButton>
+          <Typography variant="h6" sx={{ flex: 1 }}>Create New Trip</Typography>
+          <Button
+            variant="contained"
+            onClick={handleSubmit}
+            disabled={!title || !startDate || !endDate || loading}
+          >
+            Create Trip
+          </Button>
+        </Box>
+
+        <Stack spacing={3} sx={{ flex: 1 }}>
           <TextField
             label="Title"
             value={title}
-            onChange={(e) => setTitle(e.target.value)}
-            required
+            onChange={e => setTitle(e.target.value)}
+            fullWidth
           />
+
           <TextField
             label="Description"
             value={content}
-            onChange={(e) => setContent(e.target.value)}
+            onChange={e => setContent(e.target.value)}
             multiline
-            rows={3}
+            rows={4}
+            fullWidth
           />
-          <DatePicker
-            label="Start Date"
-            value={startDate}
-            onChange={(newValue) => setStartDate(newValue)}
-          />
-          <DatePicker
-            label="End Date"
-            value={endDate}
-            onChange={(newValue) => setEndDate(newValue)}
-          />
+
+          <Stack direction="row" spacing={2}>
+            <DatePicker
+              label="Start Date"
+              value={startDate}
+              onChange={setStartDate}
+              sx={{ flex: 1 }}
+            />
+            <DatePicker
+              label="End Date"
+              value={endDate}
+              onChange={setEndDate}
+              sx={{ flex: 1 }}
+            />
+          </Stack>
+
+          <Box>
+            <TextField
+              type="color"
+              label="Trip Color"
+              value={color}
+              onChange={(e) => setColor(e.target.value)}
+              sx={{ width: 200 }}
+            />
+          </Box>
+
           <TextField
-            label="Color"
-            type="color"
-            value={color}
-            onChange={(e) => setColor(e.target.value)}
-            sx={{ width: 120 }}
-          />
-          <TextField
-            label="Marker"
+            label="Marker Emoji"
             value={marker}
-            onChange={(e) => setMarker(e.target.value)}
-            placeholder="Enter an emoji (e.g. 📍🌍✈️)"
-            inputProps={{ maxLength: 8 }}
-            helperText="Choose an emoji for map markers"
+            onChange={e => setMarker(e.target.value)}
+            helperText="Enter an emoji (e.g. 📍🌍✈️)"
+            sx={{ width: 200 }}
           />
-        </Box>
-      </DialogContent>
-      <DialogActions>
-        <Button onClick={onClose}>Cancel</Button>
-        <Button 
-          onClick={handleSubmit}
-          disabled={!title || loading}
-          variant="contained"
-        >
-          Create Trip
-        </Button>
-      </DialogActions>
-    </Dialog>
+        </Stack>
+      </Box>
+    </Drawer>
   )
 }
 

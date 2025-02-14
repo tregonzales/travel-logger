@@ -129,6 +129,14 @@ const BottomNav = ({ onCreatePost, onCreateTrip, onProfile, trips, onTripSelect,
         anchor="bottom"
         open={createMenuOpen}
         onClose={() => setCreateMenuOpen(false)}
+        PaperProps={{
+          sx: { 
+            width: '100%',
+            height: '20vh',
+            borderTopLeftRadius: 16,
+            borderTopRightRadius: 16
+          }
+        }}
       >
         <List sx={{ pb: 'env(safe-area-inset-bottom)' }}>
           <ListItem 
@@ -172,6 +180,14 @@ const BottomNav = ({ onCreatePost, onCreateTrip, onProfile, trips, onTripSelect,
         anchor="bottom"
         open={tripsDrawerOpen}
         onClose={() => setTripsDrawerOpen(false)}
+        PaperProps={{
+          sx: { 
+            width: '100%',
+            height: '90vh',
+            borderTopLeftRadius: 16,
+            borderTopRightRadius: 16
+          }
+        }}
       >
         <List sx={{ 
           pb: 'env(safe-area-inset-bottom)',
@@ -206,6 +222,14 @@ const BottomNav = ({ onCreatePost, onCreateTrip, onProfile, trips, onTripSelect,
         anchor="bottom"
         open={friendsDrawerOpen}
         onClose={() => setFriendsDrawerOpen(false)}
+        PaperProps={{
+          sx: { 
+            width: '100%',
+            height: '90vh',
+            borderTopLeftRadius: 16,
+            borderTopRightRadius: 16
+          }
+        }}
       >
         <Box sx={{ 
           p: 4, 
@@ -227,6 +251,14 @@ const BottomNav = ({ onCreatePost, onCreateTrip, onProfile, trips, onTripSelect,
         anchor="bottom"
         open={profileDrawerOpen}
         onClose={() => setProfileDrawerOpen(false)}
+        PaperProps={{
+          sx: { 
+            width: '100%',
+            height: '20vh',
+            borderTopLeftRadius: 16,
+            borderTopRightRadius: 16
+          }
+        }}
       >
         <List sx={{ pb: 'env(safe-area-inset-bottom)' }}>
           <ListItem 
