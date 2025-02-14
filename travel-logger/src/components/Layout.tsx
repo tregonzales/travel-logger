@@ -48,6 +48,7 @@ const Layout = () => {
   const [isLoading, setIsLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const [mapInitialized, setMapInitialized] = useState(false)
+  const [selectedTripId, setSelectedTripId] = useState<string | null>(null)
 
   const sortTripsDict = (unsortedTrips: TripsDict): TripsDict => {
     const trips: TripsDict = {}
@@ -174,6 +175,7 @@ const Layout = () => {
           posts={loadedData.posts}
           trips={loadedData.trips}
           center={loadedData.center}
+          selectedTripId={selectedTripId}
           onInitialized={handleMapInitialized}
         />
       </Box>
@@ -182,9 +184,10 @@ const Layout = () => {
       {mapInitialized && (
         <BottomNav
           onCreatePost={() => setCreatePostOpen(true)}
-          onCreateTrip={() => setCreateTripOpen(true)} 
+          onCreateTrip={() => setCreateTripOpen(true)}
           onProfile={() => setProfileOpen(true)}
           trips={loadedData.trips}
+          onTripSelect={setSelectedTripId}
           handleLogout={handleLogout}
         />
       )}

@@ -7,7 +7,13 @@ interface MapProps {
   posts: TravelPost[]
   trips: TripsDict
   center: { lat: number; lng: number }
+  selectedTripId: string | null
   onInitialized?: () => void  // Add optional callback
+}
+
+const zoomOnPost = (map: google.maps.Map, post: TravelPost) => {
+  map.setCenter({ lat: post.latitude, lng: post.longitude })
+  map.setZoom(13)
 }
 
 // Pure function that requires all dependencies
@@ -20,7 +26,7 @@ const createMarkers = async (
 ) => {
   const { AdvancedMarkerElement, PinElement } = await google.maps.importLibrary("marker") as any
   const markers: any[] = []
-  
+  const MAX_DROP_DELAY = 1500
   // Create all markers first but don't add them to map
   const markerPromises = posts.map(async (post, index) => {
     const trip = post.trip_id ? trips[post.trip_id] : undefined
@@ -47,10 +53,14 @@ const createMarkers = async (
       content
     })
 
-    marker.addListener('click', () => onPostSelect(post))
+    marker.addListener('click', () => {
+      zoomOnPost(map, post)
+      onPostSelect(post)
+    })
 
-    // Stagger the appearance
-    await new Promise(resolve => setTimeout(resolve, index * 100))
+    // Stagger the appearance - always lasts 2 seconds so drops are proportional to the posts.length
+    const delay = (MAX_DROP_DELAY/posts.length) * index
+    await new Promise(resolve => setTimeout(resolve, delay))
     marker.setMap(map)
     
     // Add drop class to trigger animation
@@ -63,7 +73,7 @@ const createMarkers = async (
   return markers
 }
 
-const Map = ({ google, posts, trips, center, onInitialized }: MapProps) => {
+const Map = ({ google, posts, trips, center, selectedTripId, onInitialized }: MapProps) => {
   const [selectedPost, setSelectedPost] = useState<TravelPost | null>(null)
   const mapRef = useRef<HTMLDivElement>(null)
   const googleMapRef = useRef<google.maps.Map | null>(null)
@@ -79,8 +89,15 @@ const Map = ({ google, posts, trips, center, onInitialized }: MapProps) => {
       center,
       zoom: 2,
       mapId: '63bdf99d27e2be3e',
-      gestureHandling: "greedy",
-      streetViewControl: false  // Disable Street View
+      gestureHandling: 'greedy',
+      disableDefaultUI: true,
+      zoomControl: true,
+      streetViewControl: false,
+      webglEnabled: true,  // Enable WebGL rendering
+      webglContextAttributes: {
+        antialias: true,  // Smoother rendering
+        powerPreference: 'high-performance'
+      }
     })
 
     console.log('Map initialized with object:', map)
@@ -131,6 +148,15 @@ const Map = ({ google, posts, trips, center, onInitialized }: MapProps) => {
 
     updateMarkers()
   }, [posts, trips]) // Run when posts change and add trips to dependency array
+
+  useEffect(() => {
+    if (selectedTripId && googleMapRef.current) {
+      const firstPost = posts.find(post => post.trip_id === selectedTripId)
+      if (firstPost) {
+        zoomOnPost(googleMapRef.current, firstPost)
+      }
+    }
+  }, [selectedTripId])
 
   return (
     <>

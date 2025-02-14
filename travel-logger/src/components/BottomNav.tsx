@@ -27,10 +27,11 @@ interface BottomNavProps {
   onCreateTrip: () => void
   onProfile: () => void
   trips: TripsDict
+  onTripSelect: (tripId: string) => void
   handleLogout: () => void
 }
 
-const BottomNav = ({ onCreatePost, onCreateTrip, onProfile, trips, handleLogout }: BottomNavProps) => {
+const BottomNav = ({ onCreatePost, onCreateTrip, onProfile, trips, onTripSelect, handleLogout }: BottomNavProps) => {
   const [createMenuOpen, setCreateMenuOpen] = useState(false)
   const [tripsDrawerOpen, setTripsDrawerOpen] = useState(false)
   const [friendsDrawerOpen, setFriendsDrawerOpen] = useState(false)
@@ -46,8 +47,9 @@ const BottomNav = ({ onCreatePost, onCreateTrip, onProfile, trips, handleLogout 
     setTimeout(() => setIsCreateActive(false), 200)
   }
 
-  const handleTripsClick = () => {
-    setTripsDrawerOpen(true)
+  const handleTripClick = (tripId: string) => {
+    onTripSelect(tripId)
+    setTripsDrawerOpen(false)
   }
 
   const handleFriendsClick = () => {
@@ -93,7 +95,7 @@ const BottomNav = ({ onCreatePost, onCreateTrip, onProfile, trips, handleLogout 
           <BottomNavigationAction
             label="Trips"
             value="/trips"
-            onClick={handleTripsClick}
+            onClick={() => setTripsDrawerOpen(true)}
             icon={<Box component={ListBulletIcon} sx={{ width: 24, height: 24 }} />}
           />
           <BottomNavigationAction
@@ -179,6 +181,7 @@ const BottomNav = ({ onCreatePost, onCreateTrip, onProfile, trips, handleLogout 
           {Object.values(trips).map((trip) => (
             <ListItem 
               key={trip.id}
+              onClick={() => handleTripClick(trip.id)}
               sx={{
                 transition: 'background-color 0.2s',
                 '&:active': {

@@ -65,9 +65,10 @@ const CreatePost = ({ open, onClose, onSuccess, google, center, trips }: CreateP
   }
 
   const handleImageUpload = (event: React.ChangeEvent<HTMLInputElement>) => {
+    const MAX_IMAGES = 3
     const files = Array.from(event.target.files || [])
-    if (images.length + files.length > 3) {
-      alert('Maximum 3 images allowed')
+    if (images.length + files.length > MAX_IMAGES) {
+      alert(`Maximum ${MAX_IMAGES} images allowed`)
       return
     }
     setImages(current => [...current, ...files])
