@@ -7,7 +7,7 @@ export const loadGoogleMaps = async () => {
 
   const scriptUrl = new URL(`${import.meta.env.VITE_FUNCTION_URL}/maps-proxy`)
   scriptUrl.searchParams.append('libraries', 'places,marker')
-  
+    
   const response = await fetch(scriptUrl, {
     headers: {
       'Authorization': `Bearer ${session.access_token}`
@@ -33,7 +33,8 @@ export const loadGoogleMaps = async () => {
   // Load required libraries
   await Promise.all([
     window.google.maps.importLibrary("places"),
-    window.google.maps.importLibrary("marker")
+    window.google.maps.importLibrary("marker"),
+    window.google.maps.importLibrary("visualization")
   ])
 
   return window.google

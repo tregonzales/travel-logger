@@ -11,6 +11,7 @@ import Map from './Map'
 import BottomNav from './BottomNav'
 import dayjs from 'dayjs'
 import { getCurrentPosition } from '../lib/geolocation'
+// import MapGL from './MapGL'
 
 interface LoadedData {
   google: any
@@ -170,6 +171,14 @@ const Layout = () => {
         right: 0,
         bottom: 0
       }}>
+        {/* <MapGL 
+          google={loadedData.google}
+          posts={loadedData.posts}
+          trips={loadedData.trips}
+          center={loadedData.center}
+          selectedTripId={selectedTripId}
+          onInitialized={handleMapInitialized}
+        /> */}
         <Map 
           google={loadedData.google}
           posts={loadedData.posts}

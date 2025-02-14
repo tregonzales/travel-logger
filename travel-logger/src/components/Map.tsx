@@ -34,12 +34,11 @@ const createMarkers = async (
     const pin = new PinElement({
       glyph: trip?.marker || "📍",
       title: post.title,
-      background: trip?.color || "#EA4335",
-      borderColor: trip?.color || "#EA4335"
+      background: trip?.color || "#FF4444",
+      borderColor: trip?.color || "#FF4444"
     })
 
     const content = pin.element
-    content.style.opacity = '0'
     
     // Add animation end listener
     content.addEventListener('animationend', () => {
@@ -90,14 +89,13 @@ const Map = ({ google, posts, trips, center, selectedTripId, onInitialized }: Ma
       zoom: 2,
       mapId: '63bdf99d27e2be3e',
       gestureHandling: 'greedy',
+      tilt: 0,
       disableDefaultUI: true,
       zoomControl: true,
-      streetViewControl: false,
-      webglEnabled: true,  // Enable WebGL rendering
-      webglContextAttributes: {
-        antialias: true,  // Smoother rendering
-        powerPreference: 'high-performance'
-      }
+      zoomControlOptions: {
+        position: google.maps.ControlPosition.RIGHT_CENTER  // Move zoom to right center
+      },
+      streetViewControl: false
     })
 
     console.log('Map initialized with object:', map)
