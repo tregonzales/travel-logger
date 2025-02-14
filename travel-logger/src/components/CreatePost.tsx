@@ -1,6 +1,5 @@
 import { useState, useRef } from 'react'
 import { 
-  Dialog,
   IconButton,
   Box,
   TextField,
@@ -12,6 +11,8 @@ import {
   Link,
   CircularProgress,
   Backdrop,
+  Drawer,
+  Stack,
 } from '@mui/material'
 import { DatePicker } from '@mui/x-date-pickers'
 import { 
@@ -20,6 +21,7 @@ import {
   PhotoIcon,
   CheckCircleIcon,
 } from '@heroicons/react/24/outline'
+import { Close as CloseIcon } from '@mui/icons-material'
 import { createPost } from '../lib/api'
 import { getCurrentPosition } from '../lib/geolocation'
 import dayjs, { Dayjs } from 'dayjs'
@@ -53,6 +55,59 @@ const CreatePost = ({ open, onClose, onSuccess, google, center, trips }: CreateP
   const [placesService, setPlacesService] = useState<google.maps.places.PlacesService | null>(null)
   const [uploadProgress, setUploadProgress] = useState(0)
   const [showSuccess, setShowSuccess] = useState(false)
+
+  // Add initialization function
+  const initializeAutocomplete = () => {
+    if (google && searchInputRef.current && !placesService) {
+      console.log('Initializing autocomplete on focus')
+      
+      // Create services
+      const autocomplete = new google.maps.places.Autocomplete(searchInputRef.current, {
+        fields: ['place_id', 'geometry', 'name', 'formatted_address', 'url'],
+        types: ['establishment', 'geocode']
+      })
+      const service = new google.maps.places.AutocompleteService()
+      const newPlacesService = new google.maps.places.PlacesService(document.createElement('div'))
+      setPlacesService(newPlacesService)
+
+      // Handle input changes for predictions
+      const handleInput = () => {
+        const value = searchInputRef.current?.value
+        if (value) {
+          service.getQueryPredictions(
+            { input: value }, 
+            (predictions: google.maps.places.AutocompletePrediction[] | null, status: google.maps.places.PlacesServiceStatus) => {
+              console.log('Got predictions:', { status, count: predictions?.length })
+              if (status === google.maps.places.PlacesServiceStatus.OK && predictions) {
+                setPredictions(predictions.slice(0, 5))
+              }
+            }
+          )
+        } else {
+          setPredictions([])
+        }
+      }
+
+      searchInputRef.current.addEventListener('input', handleInput)
+
+      // Handle place selection - THIS DOESNT DO ANYTHING SINCE WE HANDLE THE INPUT AND SHOWING PREDICTIONS AND SELECTING THEM WITH ONCLICK
+      autocomplete.addListener('place_changed', () => {
+        console.log('Place changed listener')
+        const place = autocomplete.getPlace()
+        if (place.geometry?.location) {
+          setLocation({
+            lat: place.geometry.location.lat(),
+            lng: place.geometry.location.lng()
+          })
+          setPlace({
+            id: place.place_id || '',
+            name: place.name || '',
+            url: place.url || ''
+          })
+        }
+      })
+    }
+  }
 
   const handleGetCurrentLocation = async () => {
     const position = await getCurrentPosition()
@@ -128,7 +183,7 @@ const CreatePost = ({ open, onClose, onSuccess, google, center, trips }: CreateP
         onSuccess(newPost)
         setShowSuccess(false)
         handleClose()
-      }, 2000)
+      }, 1000)
       
     } catch (error) {
       console.error('Error creating post:', error)
@@ -154,92 +209,29 @@ const CreatePost = ({ open, onClose, onSuccess, google, center, trips }: CreateP
 
   const handleClose = () => {
     resetForm()
+    // Clean up Places service and predictions
+    setPlacesService(null)
+    setPredictions([])
+    if (searchInputRef.current) {
+      searchInputRef.current.value = ''
+    }
     onClose()
   }
 
   return (
-    <Dialog
-      fullScreen
+    <Drawer
+      anchor="bottom"
       open={open}
       onClose={handleClose}
-      TransitionProps={{
-        onEntered: () => {
-          if (google && searchInputRef.current) {
-            console.log('Dialog transition complete, initializing autocomplete')
-            
-            // Create services
-            const autocomplete = new google.maps.places.Autocomplete(searchInputRef.current, {
-              fields: ['place_id', 'geometry', 'name', 'formatted_address', 'url'],
-              types: ['establishment', 'geocode']
-            })
-            const service = new google.maps.places.AutocompleteService()
-            const newPlacesService = new google.maps.places.PlacesService(document.createElement('div'))
-            setPlacesService(newPlacesService)
-
-            // Handle input changes for predictions
-            searchInputRef.current.addEventListener('input', () => {
-              const value = searchInputRef.current?.value
-              
-              if (value) {
-                service.getQueryPredictions(
-                  { input: value }, 
-                  (predictions: google.maps.places.AutocompletePrediction[] | null, status: google.maps.places.PlacesServiceStatus) => {
-                    console.log('Got predictions:', { status, count: predictions?.length })
-                    if (status === google.maps.places.PlacesServiceStatus.OK && predictions) {
-                      setPredictions(predictions.slice(0, 5))
-                    }
-                  }
-                )
-              } else {
-                setPredictions([])
-              }
-            })
-
-            // Handle place selection from autocomplete
-            autocomplete.addListener('place_changed', () => {
-              const place = autocomplete.getPlace()
-              if (place.geometry?.location) {
-                setLocation({
-                  lat: place.geometry.location.lat(),
-                  lng: place.geometry.location.lng()
-                })
-                setPlace({
-                  id: place.place_id || '',
-                  name: place.name || '',
-                  url: place.url || ''
-                })
-              }
-            })
-          }
+      PaperProps={{
+        sx: { 
+          width: '100%',
+          height: '90vh',
+          borderTopLeftRadius: 16,
+          borderTopRightRadius: 16
         }
       }}
     >
-      {/* Header */}
-      <Box sx={{ 
-        display: 'flex', 
-        alignItems: 'center', 
-        px: 2, 
-        py: 1,
-        borderBottom: '1px solid',
-        borderColor: 'divider'
-      }}>
-        <IconButton onClick={handleClose} edge="start">
-          <XMarkIcon width={24} />
-        </IconButton>
-        <Typography variant="subtitle1" sx={{ flex: 1, ml: 2 }}>
-          New Post
-        </Typography>
-        <Button 
-          variant="contained"
-          onClick={handleSubmit}
-          disabled={!title || !location || loading}
-          size="small"
-          startIcon={loading && <CircularProgress size={16} color="inherit" />}
-        >
-          {loading ? 'Posting...' : 'Post'}
-        </Button>
-      </Box>
-
       {/* Add loading overlay */}
       <Backdrop
         open={loading}
@@ -282,240 +274,256 @@ const CreatePost = ({ open, onClose, onSuccess, google, center, trips }: CreateP
         </Box>
       </Backdrop>
 
-      {/* Form Content */}
-      <Box sx={{ p: 2, display: 'flex', flexDirection: 'column', gap: 2 }}>
-        <TextField
-          placeholder="Title"
-          value={title}
-          onChange={(e) => setTitle(e.target.value)}
-          variant="standard"
-          fullWidth
-        />
-
-        {/* Location Search */}
-        <Box sx={{ position: 'relative' }}>
-          <TextField
-            placeholder="Search location"
-            inputRef={searchInputRef}
-            variant="standard"
-            fullWidth
-            InputProps={{
-              startAdornment: <MapPinIcon width={20} style={{ marginRight: 8 }} />
-            }}
-          />
-          {predictions.length > 0 && (
-            <Box sx={{ 
-              position: 'absolute',
-              left: 0,
-              right: 0,
-              bgcolor: 'background.paper',
-              boxShadow: 3,
-              borderRadius: 1,
-              mt: 0.5,
-              zIndex: 2000,
-              maxHeight: '300px',
-              overflow: 'auto'
-            }}>
-              {predictions.map((prediction) => (
-                <Box
-                  key={prediction.place_id}
-                  sx={{
-                    p: 1.5,
-                    cursor: 'pointer',
-                    '&:hover': {
-                      bgcolor: 'action.hover'
-                    }
-                  }}
-                  onClick={() => {
-                    if (searchInputRef.current) {
-                      searchInputRef.current.value = prediction.description
-                      setPredictions([])
-
-                      placesService?.getDetails({
-                        placeId: prediction.place_id,
-                        fields: ['place_id', 'geometry', 'name', 'url', 'formatted_address']
-                      }, (place, status) => {
-                        if (status === google.maps.places.PlacesServiceStatus.OK && place) {
-                          if (place.geometry?.location) {
-                            setLocation({
-                              lat: place.geometry.location.lat(),
-                              lng: place.geometry.location.lng()
-                            })
-                            setPlace({
-                              id: place.place_id || '',
-                              name: place.name || '',
-                              url: place.url || ''
-                            })
-                          }
-                        }
-                      })
-                    }
-                  }}
-                >
-                  <Typography>
-                    <Box component="span" sx={{ fontWeight: 'bold' }}>
-                      {prediction.structured_formatting.main_text}
-                    </Box>
-                    <Box component="span" sx={{ color: 'text.secondary', ml: 1 }}>
-                      {prediction.structured_formatting.secondary_text}
-                    </Box>
-                  </Typography>
-                </Box>
-              ))}
-            </Box>
-          )}
+      <Box sx={{ p: 3, height: '100%', display: 'flex', flexDirection: 'column' }}>
+        <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 3 }}>
+          <IconButton onClick={handleClose} size="small" sx={{ mr: 2 }}>
+            <CloseIcon />
+          </IconButton>
+          <Typography variant="h6" sx={{ flex: 1 }}>Create New Post</Typography>
           <Button
-            size="small"
-            onClick={handleGetCurrentLocation}
-            sx={{ position: 'absolute', right: 0, top: 0 }}
+            variant="contained"
+            onClick={handleSubmit}
+            disabled={!title || !location || loading}
           >
-            Use Current
+            Create Post
           </Button>
         </Box>
 
-        {/* Selected Location */}
-        {place && (
-          <Box sx={{ mt: 1, display: 'flex', alignItems: 'center', gap: 2 }}>
-            <Link 
-              href={place.url} 
-              target="_blank" 
-              sx={{ 
-                display: 'inline-flex',
-                alignItems: 'center',
-                fontSize: '0.875rem',
-                color: 'primary.main'
+        <Stack spacing={3} sx={{ flex: 1 }}>
+          <TextField
+            placeholder="Title"
+            value={title}
+            onChange={(e) => setTitle(e.target.value)}
+            variant="standard"
+            fullWidth
+          />
+
+          {/* Location Search */}
+          <Box sx={{ position: 'relative' }}>
+            <TextField
+              placeholder="Search location"
+              inputRef={searchInputRef}
+              variant="standard"
+              fullWidth
+              onFocus={initializeAutocomplete}
+              InputProps={{
+                startAdornment: <MapPinIcon width={20} style={{ marginRight: 8 }} />
               }}
+            />
+            {predictions.length > 0 && (
+              <Box sx={{ 
+                position: 'absolute',
+                left: 0,
+                right: 0,
+                bgcolor: 'background.paper',
+                boxShadow: 3,
+                borderRadius: 1,
+                mt: 0.5,
+                zIndex: 2000,
+                maxHeight: '300px',
+                overflow: 'auto'
+              }}>
+                {predictions.map((prediction) => (
+                  <Box
+                    key={prediction.place_id}
+                    sx={{
+                      p: 1.5,
+                      cursor: 'pointer',
+                      '&:hover': {
+                        bgcolor: 'action.hover'
+                      }
+                    }}
+                    onClick={() => {
+                      if (searchInputRef.current) {
+                        searchInputRef.current.value = prediction.description
+                        setPredictions([])
+
+                        placesService?.getDetails({
+                          placeId: prediction.place_id,
+                          fields: ['place_id', 'geometry', 'name', 'url', 'formatted_address']
+                        }, (place, status) => {
+                          if (status === google.maps.places.PlacesServiceStatus.OK && place) {
+                            if (place.geometry?.location) {
+                              setLocation({
+                                lat: place.geometry.location.lat(),
+                                lng: place.geometry.location.lng()
+                              })
+                              setPlace({
+                                id: place.place_id || '',
+                                name: place.name || '',
+                                url: place.url || ''
+                              })
+                            }
+                          }
+                        })
+                      }
+                    }}
+                  >
+                    <Typography>
+                      <Box component="span" sx={{ fontWeight: 'bold' }}>
+                        {prediction.structured_formatting.main_text}
+                      </Box>
+                      <Box component="span" sx={{ color: 'text.secondary', ml: 1 }}>
+                        {prediction.structured_formatting.secondary_text}
+                      </Box>
+                    </Typography>
+                  </Box>
+                ))}
+              </Box>
+            )}
+            <Button
+              size="small"
+              onClick={handleGetCurrentLocation}
+              sx={{ position: 'absolute', right: 0, top: 0 }}
             >
-              View on Maps
-            </Link>
-            <Button 
-              size="small" 
-              onClick={() => {
-                setPlace(null)
-                setLocation({ lat: 0, lng: 0 })
-                if (searchInputRef.current) {
-                  searchInputRef.current.value = ''
+              Use Current
+            </Button>
+          </Box>
+
+          {/* Selected Location */}
+          {place && (
+            <Box sx={{ mt: 1, display: 'flex', alignItems: 'center', gap: 2 }}>
+              <Link 
+                href={place.url} 
+                target="_blank" 
+                sx={{ 
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  fontSize: '0.875rem',
+                  color: 'primary.main'
+                }}
+              >
+                View on Maps
+              </Link>
+              <Button 
+                size="small" 
+                onClick={() => {
+                  setPlace(null)
+                  setLocation({ lat: 0, lng: 0 })
+                  if (searchInputRef.current) {
+                    searchInputRef.current.value = ''
+                  }
+                }}
+              >
+                Remove
+              </Button>
+            </Box>
+          )}
+
+          {/* Trip Selection */}
+          <FormControl variant="standard" size="small">
+            <Select
+              value={tripId || ''}
+              onChange={(e) => setTripId(e.target.value as string)}
+              displayEmpty
+            >
+              <MenuItem value="">No Trip</MenuItem>
+              {Object.values(trips).map((trip) => (
+                <MenuItem key={trip.id} value={trip.id}>
+                  {trip.title}
+                </MenuItem>
+              ))}
+            </Select>
+          </FormControl>
+
+          {/* Date Picker */}
+          <DatePicker
+            value={date}
+            onChange={(newValue: Dayjs | null) => setDate(newValue || dayjs())}
+            slotProps={{
+              textField: {
+                variant: 'standard',
+                fullWidth: true
+              }
+            }}
+          />
+
+          {/* content */}
+          <TextField
+            placeholder="Content..."
+            value={content}
+            onChange={(e) => setContent(e.target.value)}
+            multiline
+            rows={3}
+            variant="standard"
+            fullWidth
+          />
+
+          {/* Image Upload */}
+          <Box sx={{ 
+            display: 'flex', 
+            gap: 1,
+            overflowX: 'auto',
+            pb: 1
+          }}>
+            <IconButton 
+              component="label" 
+              sx={{ 
+                border: '2px dashed',
+                borderColor: 'primary.main',
+                borderRadius: 1,
+                width: 80,
+                height: 80,
+                display: 'flex',
+                flexDirection: 'column',
+                gap: 1,
+                color: 'primary.main',
+                backgroundColor: 'action.hover',
+                '&:hover': {
+                  backgroundColor: 'action.selected'
                 }
               }}
             >
-              Remove
-            </Button>
-          </Box>
-        )}
-
-        {/* Trip Selection */}
-        <FormControl variant="standard" size="small">
-          <Select
-            value={tripId || ''}
-            onChange={(e) => setTripId(e.target.value as string)}
-            displayEmpty
-          >
-            <MenuItem value="">No Trip</MenuItem>
-            {Object.values(trips).map((trip) => (
-              <MenuItem key={trip.id} value={trip.id}>
-                {trip.title}
-              </MenuItem>
-            ))}
-          </Select>
-        </FormControl>
-
-        {/* Date Picker */}
-        <DatePicker
-          value={date}
-          onChange={(newValue: Dayjs | null) => setDate(newValue || dayjs())}
-          slotProps={{
-            textField: {
-              variant: 'standard',
-              fullWidth: true
-            }
-          }}
-        />
-
-        {/* content */}
-        <TextField
-          placeholder="Content..."
-          value={content}
-          onChange={(e) => setContent(e.target.value)}
-          multiline
-          rows={3}
-          variant="standard"
-          fullWidth
-        />
-
-        {/* Image Upload */}
-        <Box sx={{ 
-          display: 'flex', 
-          gap: 1,
-          overflowX: 'auto',
-          pb: 1
-        }}>
-          <IconButton 
-            component="label" 
-            sx={{ 
-              border: '2px dashed',
-              borderColor: 'primary.main',
-              borderRadius: 1,
-              width: 80,
-              height: 80,
-              display: 'flex',
-              flexDirection: 'column',
-              gap: 1,
-              color: 'primary.main',
-              backgroundColor: 'action.hover',
-              '&:hover': {
-                backgroundColor: 'action.selected'
-              }
-            }}
-          >
-            <PhotoIcon width={24} />
-            <Typography variant="caption" sx={{ fontSize: '0.7rem' }}>
-              Add Photos
-            </Typography>
-            <input
-              type="file"
-              hidden
-              accept="image/*"
-              multiple
-              onChange={handleImageUpload}
-            />
-          </IconButton>
-          {images.map((image, index) => (
-            <Box
-              key={index}
-              sx={{
-                position: 'relative',
-                width: 80,
-                height: 80,
-                flexShrink: 0
-              }}
-            >
-              <img
-                src={URL.createObjectURL(image)}
-                alt={`Upload ${index + 1}`}
-                style={{
-                  width: '100%',
-                  height: '100%',
-                  objectFit: 'cover',
-                  borderRadius: 4
-                }}
+              <PhotoIcon width={24} />
+              <Typography variant="caption" sx={{ fontSize: '0.7rem' }}>
+                Add Photos
+              </Typography>
+              <input
+                type="file"
+                hidden
+                accept="image/*"
+                multiple
+                onChange={handleImageUpload}
               />
-              <IconButton
-                size="small"
-                onClick={() => handleRemoveImage(index)}
+            </IconButton>
+            {images.map((image, index) => (
+              <Box
+                key={index}
                 sx={{
-                  position: 'absolute',
-                  top: -8,
-                  right: -8,
-                  bgcolor: 'background.paper'
+                  position: 'relative',
+                  width: 80,
+                  height: 80,
+                  flexShrink: 0
                 }}
               >
-                <XMarkIcon width={16} />
-              </IconButton>
-            </Box>
-          ))}
-        </Box>
+                <img
+                  src={URL.createObjectURL(image)}
+                  alt={`Upload ${index + 1}`}
+                  style={{
+                    width: '100%',
+                    height: '100%',
+                    objectFit: 'cover',
+                    borderRadius: 4
+                  }}
+                />
+                <IconButton
+                  size="small"
+                  onClick={() => handleRemoveImage(index)}
+                  sx={{
+                    position: 'absolute',
+                    top: -8,
+                    right: -8,
+                    bgcolor: 'background.paper'
+                  }}
+                >
+                  <XMarkIcon width={16} />
+                </IconButton>
+              </Box>
+            ))}
+          </Box>
+        </Stack>
       </Box>
-    </Dialog>
+    </Drawer>
   )
 }
 

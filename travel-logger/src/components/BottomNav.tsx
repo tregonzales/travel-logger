@@ -190,9 +190,9 @@ const BottomNav = ({ onCreatePost, onCreateTrip, onProfile, trips, onTripSelect,
         }}
       >
         <List sx={{ 
-          pb: 'env(safe-area-inset-bottom)',
-          maxHeight: '70vh',
-          overflow: 'auto'
+          height: '100%',
+          overflow: 'auto',
+          pb: 'env(safe-area-inset-bottom)'
         }}>
           {Object.values(trips).map((trip) => (
             <ListItem 

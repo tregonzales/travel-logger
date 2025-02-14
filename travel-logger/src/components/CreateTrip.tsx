@@ -97,6 +97,7 @@ const CreateTrip = ({ open, onClose, onSuccess }: CreateTripProps) => {
             label="Title"
             value={title}
             onChange={e => setTitle(e.target.value)}
+            variant="standard"
             fullWidth
           />
 
@@ -106,6 +107,7 @@ const CreateTrip = ({ open, onClose, onSuccess }: CreateTripProps) => {
             onChange={e => setContent(e.target.value)}
             multiline
             rows={4}
+            variant="standard"
             fullWidth
           />
 
@@ -114,12 +116,24 @@ const CreateTrip = ({ open, onClose, onSuccess }: CreateTripProps) => {
               label="Start Date"
               value={startDate}
               onChange={setStartDate}
+              slotProps={{
+                textField: {
+                  variant: 'standard',
+                  fullWidth: true
+                }
+              }}
               sx={{ flex: 1 }}
             />
             <DatePicker
               label="End Date"
               value={endDate}
               onChange={setEndDate}
+              slotProps={{
+                textField: {
+                  variant: 'standard',
+                  fullWidth: true
+                }
+              }}
               sx={{ flex: 1 }}
             />
           </Stack>
@@ -130,6 +144,7 @@ const CreateTrip = ({ open, onClose, onSuccess }: CreateTripProps) => {
               label="Trip Color"
               value={color}
               onChange={(e) => setColor(e.target.value)}
+              variant="standard"
               sx={{ width: 200 }}
             />
           </Box>
@@ -139,6 +154,7 @@ const CreateTrip = ({ open, onClose, onSuccess }: CreateTripProps) => {
             value={marker}
             onChange={e => setMarker(e.target.value)}
             helperText="Enter an emoji (e.g. 📍🌍✈️)"
+            variant="standard"
             sx={{ width: 200 }}
           />
         </Stack>
