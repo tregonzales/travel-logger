@@ -147,8 +147,10 @@ const CreatePost = ({ open, onClose, onSuccess, google, center, trips }: CreateP
         const { data: { user } } = await supabase.auth.getUser()
         if (!user) throw new Error('Not authenticated')
         
+        //get file type
         const fileExt = image.name.split('.').pop()
-        const fileName = `${user.id}/${Date.now()}.${fileExt}`
+        //insert only into the user's folder
+        const fileName = `${user.id}/${crypto.randomUUID()}.${fileExt}`
         
         const { error: uploadError } = await supabase.storage
           .from('travel-images')

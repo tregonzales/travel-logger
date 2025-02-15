@@ -183,7 +183,7 @@ const BottomNav = ({ onCreatePost, onCreateTrip, onProfile, trips, onTripSelect,
         PaperProps={{
           sx: { 
             width: '100%',
-            height: '90vh',
+            height: '70vh',
             borderTopLeftRadius: 16,
             borderTopRightRadius: 16
           }
@@ -225,7 +225,7 @@ const BottomNav = ({ onCreatePost, onCreateTrip, onProfile, trips, onTripSelect,
         PaperProps={{
           sx: { 
             width: '100%',
-            height: '90vh',
+            height: '70vh',
             borderTopLeftRadius: 16,
             borderTopRightRadius: 16
           }
