@@ -30,10 +30,12 @@ serve(async (req: Request) => {
     const token = req.headers.get('Authorization')!.replace('Bearer ', '');
     const {
       data: { user },
-      error: userError,
+      error: authError,
     } = await supabaseClient.auth.getUser(token)
+
     
     if (authError || !user) {
+      console.log('Error getting user:', authError?.message || 'No user found')
       return new Response(JSON.stringify({ 
         error: 'Unauthorized',
         details: authError?.message || 'No user found'
@@ -42,30 +44,29 @@ serve(async (req: Request) => {
         headers: { ...corsHeaders, 'Content-Type': 'application/json' }
       })
     }
+    if (req.method === 'POST') {
+      const profileData: ProfileData = await req.json()
 
-    const profileData: ProfileData = await req.json()
+      const { data: profile, error: updateError } = await supabaseClient
+        .from('profiles')
+        .upsert({
+          username: profileData.username,
+          avatar_url: profileData.avatar_url,
+          id: user.id
+        })
+        .select()
 
-    const { data: profile, error: updateError } = await supabaseClient
-      .from('profiles')
-      .update({
-        username: profileData.username,
-        avatar_url: profileData.avatar_url,
-        updated_at: new Date().toISOString()
-      })
-      .eq('id', user.id)
-      .select()
+      if (updateError) {
+        return new Response(JSON.stringify({ error: updateError.message }), {
+          status: 500,
+          headers: { ...corsHeaders, 'Content-Type': 'application/json' }
+        })
+      }
 
-    if (updateError) {
-      return new Response(JSON.stringify({ error: updateError.message }), {
-        status: 500,
+      return new Response(JSON.stringify(profile), {
         headers: { ...corsHeaders, 'Content-Type': 'application/json' }
       })
     }
-
-    return new Response(JSON.stringify(profile), {
-      headers: { ...corsHeaders, 'Content-Type': 'application/json' }
-    })
-
   } catch (error) {
     return new Response(JSON.stringify({ error: error.message }), { 
       status: 500,
