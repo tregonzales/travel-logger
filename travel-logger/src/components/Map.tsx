@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import PostDetails from './PostDetails'
 import { TravelPost, TripsDict } from '../types'
+import '../styles/map.css'  // Import at the top
 
 interface MapProps {
   google: any
@@ -87,15 +88,29 @@ const Map = ({ google, posts, trips, center, selectedTripId, onInitialized }: Ma
     const map = new google.maps.Map(mapRef.current, {
       center,
       zoom: 2,
+      // mapId: 'roadmap',
       mapId: '63bdf99d27e2be3e',
+      renderingType: 'VECTOR',
       gestureHandling: 'greedy',
-      tilt: 0,
+      isFractionalZoomEnabled: true,
+      tilt: 15,
+      tiltInteractionEnabled: false,
+      headingInteractionEnabled: false,
       disableDefaultUI: true,
       zoomControl: true,
       zoomControlOptions: {
         position: google.maps.ControlPosition.RIGHT_CENTER  // Move zoom to right center
       },
-      streetViewControl: false
+      streetViewControl: false,
+      restriction: {                 // Prevent grey areas
+        latLngBounds: {
+          north: 85,
+          south: -85,
+          west: -180,
+          east: 180
+        },
+        strictBounds: true
+      },
     })
 
     console.log('Map initialized with object:', map)
@@ -156,8 +171,26 @@ const Map = ({ google, posts, trips, center, selectedTripId, onInitialized }: Ma
     }
   }, [selectedTripId])
 
+  useEffect(() => {
+    // Check HDR support
+    const hdrSupported = window.matchMedia('(dynamic-range: high)').matches
+    console.log('HDR Support:', hdrSupported)
+
+    // Check P3 color space support
+    const p3Supported = CSS.supports('color: color(display-p3 1 1 1)')
+    console.log('P3 Color Space Support:', p3Supported)
+
+    // Check if our HDR styles are applied
+    const mapContainer = document.querySelector('.map-container')
+    if (mapContainer) {
+      const styles = window.getComputedStyle(mapContainer)
+      console.log('Map Container Color:', styles.color)
+      console.log('Map Container Background:', styles.backgroundColor)
+    }
+  }, [])
+
   return (
-    <>
+    <div className="map-container">
       <div ref={mapRef} style={{ width: '100%', height: '100%' }} />
       <PostDetails
         open={!!selectedPost}
@@ -165,7 +198,7 @@ const Map = ({ google, posts, trips, center, selectedTripId, onInitialized }: Ma
         post={selectedPost}
         trips={trips}
       />
-    </>
+    </div>
   )
 }
 

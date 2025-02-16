@@ -1,0 +1,114 @@
+/* High-fidelity map container */
+.map-container {
+  /* Memory/performance optimizations */
+  contain: layout style paint;  /* Isolate rendering */
+  content-visibility: auto;  /* Defer off-screen content */
+  
+  /* Reduce paint area */
+  overflow: hidden;
+  isolation: isolate;
+  
+  /* Optimize layers */
+  will-change: transform;
+  
+  /* Maximum GPU acceleration */
+  transform: translate3d(0, 0, 0);
+  -webkit-transform: translate3d(0, 0, 0);
+  image-rendering: -webkit-optimize-contrast;  /* Sharper images */
+
+  /* Enhanced HDR Support */
+  color-scheme: normal;
+  display: -webkit-optimize-contrast;
+
+  @media (dynamic-range: high) {
+    @supports (color: color(display-p3 1 1 1)) {
+      color: color(display-p3 1 1 1);  /* Bright but not maximum white */
+      background-color: color(display-p3 1 1 1);
+    }
+  }
+
+  /* High-quality animations */
+  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+  animation-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
+
+  /* Maximum quality text rendering */
+  text-rendering: geometricPrecision;
+  -webkit-font-smoothing: subpixel-antialiased !important;  /* Sharpest text on LCD */
+  letter-spacing: -0.1px;  /* Tighter kerning for clarity */
+  font-feature-settings: "kern" 1, "liga" 1, "calt" 1;  /* Enhanced kerning and ligatures */
+  font-synthesis: none;  /* Prevent synthetic bold/italic */
+
+  /* Ensure full viewport coverage */
+  height: 100%;
+  width: 100%;
+  position: relative;
+  z-index: 1;
+
+  /* Smooth touch interactions */
+  touch-action: manipulation;
+  -webkit-overflow-scrolling: touch;
+
+  /* Prevent text blur during transforms */
+  transform-style: preserve-3d;
+  backface-visibility: hidden;
+  
+  /* Force pixel alignment */
+  text-align-last: left;  /* Prevents rounding issues */
+  font-size-adjust: 0.5;  /* Optimize x-height */
+}
+
+/* High-quality markers and overlays */
+.map-container img,
+.map-container canvas {
+  /* Maximum image quality */
+  image-rendering: -webkit-optimize-contrast;
+  image-rendering: crisp-edges;
+
+  /* Smooth scaling */
+  transform: translateZ(0);
+  backface-visibility: hidden;
+
+  /* Optimize marker rendering */
+  contain: paint;
+  will-change: transform;
+}
+
+/* Mobile optimizations for high-end devices */
+@media (max-width: 768px) {
+  .map-container {
+    /* Force GPU rendering on mobile */
+    transform: translate3d(0, 0, 0) scale(1);
+    -webkit-transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+/* Target all text elements specifically */
+.map-container * {
+  text-rendering: geometricPrecision;
+  -webkit-font-smoothing: subpixel-antialiased;
+  
+  /* Force pixel grid alignment */
+  transform: translateZ(0.001px);  /* Snap to pixel grid */
+  perspective: 1000px;
+}
+
+/* Override Google Maps text styles */
+.map-container .gm-style {
+  font-weight: 0.5 !important;  /* Thinner text */
+}
+
+.map-container .gm-style * {
+  text-shadow: 0 0 0 rgba(0,0,0,0) !important;  /* Transparent shadow */
+  -webkit-text-stroke: 0 rgba(0,0,0,0) !important;  /* Transparent stroke */
+  background-color: rgba(0,0,0,0) !important;  /* Transparent background */
+  box-shadow: none !important;
+}
+
+/* Target map labels specifically */
+.map-container .gm-style-text,
+.map-container .gm-style-text * {
+  text-shadow: 0 0 0 rgba(0,0,0,0) !important;
+  -webkit-text-stroke-color: rgba(0,0,0,0) !important;
+  -webkit-text-fill-color: currentColor !important;  /* Use original text color */
+  background: none !important;
+} 
