@@ -50,7 +50,7 @@ const Layout = () => {
   const [error, setError] = useState<string | null>(null)
   const [mapInitialized, setMapInitialized] = useState(false)
   const [selectedTripId, setSelectedTripId] = useState<string | null>(null)
-
+  const [postToEdit, setPostToEdit] = useState<TravelPost | null>(null)
   const sortTripsDict = (unsortedTrips: TripsDict): TripsDict => {
     const trips: TripsDict = {}
     Object.values(unsortedTrips)
@@ -154,6 +154,12 @@ const Layout = () => {
     setMapInitialized(true)
   }
 
+  const handleEditPost = (post: TravelPost) => {
+    console.log('handleEditPost in layout', post)
+    setPostToEdit(post)
+    setCreatePostOpen(true)
+  }
+
   if (!loadedData) return null
 
   return (
@@ -186,6 +192,7 @@ const Layout = () => {
           center={loadedData.center}
           selectedTripId={selectedTripId}
           onInitialized={handleMapInitialized}
+          onEditPost={handleEditPost}
         />
       </Box>
 
@@ -204,11 +211,15 @@ const Layout = () => {
       {/* Modals float above everything */}
       <CreatePost 
         open={createPostOpen}
-        onClose={() => setCreatePostOpen(false)} 
+        onClose={() => {
+          setCreatePostOpen(false)
+          setPostToEdit(null)
+        }} 
         onSuccess={handleCreateSuccess}
         google={loadedData.google}
         center={loadedData.center}
         trips={loadedData.trips}
+        postToEdit={postToEdit}
       />
       <CreateTrip
         open={createTripOpen}

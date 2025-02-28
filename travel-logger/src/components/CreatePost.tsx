@@ -1,4 +1,4 @@
-import { useState, useRef } from 'react'
+import { useState, useRef, useEffect } from 'react'  
 import { 
   IconButton,
   Box,
@@ -35,19 +35,25 @@ interface CreatePostProps {
   google: any
   center: { lat: number; lng: number }
   trips: TripsDict
+  postToEdit: TravelPost | null
 }
 
-const CreatePost = ({ open, onClose, onSuccess, google, center, trips }: CreatePostProps) => {
-  const [title, setTitle] = useState('')
-  const [content, setContent] = useState('')
-  const [location, setLocation] = useState(center)
-  const [place, setPlace] = useState<{
-    id: string;
-    name: string;
-    url: string;
-  } | null>(null)
-  const [date, setDate] = useState<Dayjs | null>(dayjs())
-  const [tripId, setTripId] = useState<string | null>(null)
+const CreatePost = ({ open, onClose, onSuccess, google, center, trips, postToEdit }: CreatePostProps) => {
+  //use initial states if post to edit exists
+  const [title, setTitle] = useState(postToEdit?.title || '')
+  const [content, setContent] = useState(postToEdit?.content || '')
+  const [location, setLocation] = useState({
+    lat: postToEdit?.latitude || center.lat,
+    lng: postToEdit?.longitude || center.lng
+  })
+  const [place, setPlace] = useState(postToEdit ? {
+    id: postToEdit?.place_id || '',
+    name: postToEdit?.place_name || '',
+    url: postToEdit?.place_url || '',
+  } : null)
+  const [date, setDate] = useState<Dayjs | null>(dayjs(postToEdit?.date || dayjs()))
+  const [tripId, setTripId] = useState<string | null>(postToEdit?.trip_id || null)
+  //dont touch because no files to set initially anyway, but we need to handle deleting images at some point
   const [images, setImages] = useState<File[]>([])
   const [loading, setLoading] = useState(false)
   const searchInputRef = useRef<HTMLInputElement>(null)
@@ -56,10 +62,40 @@ const CreatePost = ({ open, onClose, onSuccess, google, center, trips }: CreateP
   const [uploadProgress, setUploadProgress] = useState(0)
   const [showSuccess, setShowSuccess] = useState(false)
 
-  // Add initialization function
+  useEffect(() => {
+    console.log('postToEdit', postToEdit)
+    if (postToEdit) {
+      setTitle(postToEdit.title)
+      setContent(postToEdit.content)
+      setLocation({
+        lat: postToEdit.latitude,
+        lng: postToEdit.longitude
+      })
+      setPlace({
+        id: postToEdit.place_id || '',
+        name: postToEdit.place_name || '',
+        url: postToEdit.place_url || ''
+      })
+      setDate(dayjs(postToEdit.date))
+      console.log('postToEdit.trip_id', postToEdit.trip_id)
+      setTripId(postToEdit.trip_id || null)
+      
+      // search input ref current doesnt exist until we focus on the input text box because thats how we initialize the autocomplete
+      // instead we just set the placeholder value of the input text box to the place name if it exists
+      if (searchInputRef.current && postToEdit.place_name) {
+        searchInputRef.current.value = postToEdit.place_name
+      }
+    }
+  }, [postToEdit])
+
+  // Add initialization function and use initial values if post to edit exists
   const initializeAutocomplete = () => {
     if (google && searchInputRef.current && !placesService) {
       console.log('Initializing autocomplete on focus')
+
+      if (postToEdit) {
+        searchInputRef.current.value = postToEdit.place_name || ''
+      }
       
       // Create services
       const autocomplete = new google.maps.places.Autocomplete(searchInputRef.current, {
@@ -281,13 +317,13 @@ const CreatePost = ({ open, onClose, onSuccess, google, center, trips }: CreateP
           <IconButton onClick={handleClose} size="small" sx={{ mr: 2 }}>
             <CloseIcon />
           </IconButton>
-          <Typography variant="h6" sx={{ flex: 1 }}>Create New Post</Typography>
+          <Typography variant="h6" sx={{ flex: 1 }}>{postToEdit ? 'Edit Post' : 'Create New Post'}</Typography>
           <Button
             variant="contained"
             onClick={handleSubmit}
             disabled={!title || !location || loading}
           >
-            Create Post
+            {postToEdit ? 'Update Post' : 'Create Post'}
           </Button>
         </Box>
 
@@ -303,7 +339,7 @@ const CreatePost = ({ open, onClose, onSuccess, google, center, trips }: CreateP
           {/* Location Search */}
           <Box sx={{ position: 'relative' }}>
             <TextField
-              placeholder="Search location"
+              placeholder={postToEdit ? postToEdit.place_name : "Search location"}
               inputRef={searchInputRef}
               variant="standard"
               fullWidth
@@ -337,6 +373,7 @@ const CreatePost = ({ open, onClose, onSuccess, google, center, trips }: CreateP
                     }}
                     onClick={() => {
                       if (searchInputRef.current) {
+                        //COME BACK TO THIS FOR EDIT POST , SETTING PLACE AND LOCATION IS EASY BUT THE VALUE HERE MAYBE WEIRD
                         searchInputRef.current.value = prediction.description
                         setPredictions([])
 
@@ -412,7 +449,7 @@ const CreatePost = ({ open, onClose, onSuccess, google, center, trips }: CreateP
             </Box>
           )}
 
-          {/* Trip Selection */}
+          {/* Trip Selection may also be weird */}
           <FormControl variant="standard" size="small">
             <Select
               value={tripId || ''}
