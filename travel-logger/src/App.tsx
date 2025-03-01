@@ -6,8 +6,9 @@ import { AdapterDayjs } from '@mui/x-date-pickers/AdapterDayjs'
 import { supabase } from './lib/supabaseClient'
 import Auth from './components/Auth'
 import Layout from './components/Layout'
-import { Box, CircularProgress } from '@mui/material'
+import { Box } from '@mui/material'
 import PasswordResetForm from './components/PasswordResetForm'
+import LoadingScreen from './components/LoadingScreen'
 
 function App() {
   const [session, setSession] = useState<Session | null>(null)
@@ -66,7 +67,7 @@ function App() {
         alignItems: 'center', 
         justifyContent: 'center' 
       }}>
-        <CircularProgress />
+        <LoadingScreen />
       </Box>
     )
   }

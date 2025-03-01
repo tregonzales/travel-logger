@@ -12,7 +12,7 @@ import {
 } from '@mui/material'
 import { supabase } from '../lib/supabaseClient'
 import mainLogo from '../assets/main_logo.jpg'
-
+import LoadingScreen from './LoadingScreen'
 type AuthMode = 'signin' | 'signup' | 'reset'
 
 const Auth = () => {
@@ -110,7 +110,7 @@ const Auth = () => {
         </Box>
 
         <Typography variant="h4" component="h1" textAlign="center" fontWeight="bold">
-          {mode === 'signin' && 'Welcome Back'}
+          {mode === 'signin' && 'Travel Logger'}
           {mode === 'signup' && 'Create Account'}
           {mode === 'reset' && 'Reset Password'}
         </Typography>
@@ -151,7 +151,8 @@ const Auth = () => {
             }}
           >
             {loading ? (
-              <CircularProgress size={24} color="inherit" />
+              <LoadingScreen />
+              // <CircularProgress size={24} color="inherit" />
             ) : (
               mode === 'signin' ? 'Sign In' :
               mode === 'signup' ? 'Sign Up' :
