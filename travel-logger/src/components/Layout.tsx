@@ -1,4 +1,4 @@
-import { Box, CircularProgress, Typography } from '@mui/material'
+import { Box, Typography } from '@mui/material'
 import { useState, useEffect } from 'react'
 import { supabase } from '../lib/supabaseClient'
 import { loadGoogleMaps } from './GoogleMapsLoader'
@@ -11,6 +11,7 @@ import Map from './Map'
 import BottomNav from './BottomNav'
 import dayjs from 'dayjs'
 import { getCurrentPosition } from '../lib/geolocation'
+import LoadingScreen from './LoadingScreen'
 // import MapGL from './MapGL'
 
 interface LoadedData {
@@ -105,11 +106,7 @@ const Layout = () => {
   }, []) // Empty deps array - only run once on mount
 
   if (isLoading) {
-    return (
-      <Box sx={{ display: 'flex', justifyContent: 'center', alignItems: 'center', height: '100vh' }}>
-        <CircularProgress />
-      </Box>
-    )
+    return <LoadingScreen />
   }
 
   if (error) {
