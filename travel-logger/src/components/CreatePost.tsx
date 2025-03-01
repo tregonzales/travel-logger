@@ -22,7 +22,7 @@ import {
   CheckCircleIcon,
 } from '@heroicons/react/24/outline'
 import { Close as CloseIcon } from '@mui/icons-material'
-import { createPost } from '../lib/api'
+import { createPost, updatePost } from '../lib/api'
 import { getCurrentPosition } from '../lib/geolocation'
 import dayjs, { Dayjs } from 'dayjs'
 import { TravelPost, TripsDict } from '../types'
@@ -61,6 +61,7 @@ const CreatePost = ({ open, onClose, onSuccess, google, center, trips, postToEdi
   const [placesService, setPlacesService] = useState<google.maps.places.PlacesService | null>(null)
   const [uploadProgress, setUploadProgress] = useState(0)
   const [showSuccess, setShowSuccess] = useState(false)
+  const [imagesToDelete, setImagesToDelete] = useState<string[]>([])
 
   useEffect(() => {
     console.log('postToEdit', postToEdit)
@@ -155,10 +156,11 @@ const CreatePost = ({ open, onClose, onSuccess, google, center, trips, postToEdi
     })
   }
 
+  // this doesn't handle image uploading. it handles image selection, but we are not changing the name now lol
   const handleImageUpload = (event: React.ChangeEvent<HTMLInputElement>) => {
     const MAX_IMAGES = 3
     const files = Array.from(event.target.files || [])
-    if (images.length + files.length > MAX_IMAGES) {
+    if (images.length + files.length - imagesToDelete.length > MAX_IMAGES) {
       alert(`Maximum ${MAX_IMAGES} images allowed`)
       return
     }
@@ -169,10 +171,100 @@ const CreatePost = ({ open, onClose, onSuccess, google, center, trips, postToEdi
     setImages(current => current.filter((_, i) => i !== index))
   }
 
+
   const handleSubmit = async () => {
+
     if (!title || !location) return
+    
     setLoading(true)
     setUploadProgress(0)
+
+    if (postToEdit) {
+      await handleUpdate()
+    } else {
+      await handleCreate()
+    }
+  }
+
+  const handleUpdate = async () => {
+
+    if (!postToEdit) return
+
+    try {
+    // handle images first
+    let imageUrls = postToEdit.image_urls
+    const totalImages = images.length
+
+    //first delete the images that are too be deleted, and do it shitty without checking if its all successful because im lazy rn
+    if (imagesToDelete.length > 0) {
+      const {error: deleteError} = await supabase.storage
+        .from('travel-images')
+        .remove(imagesToDelete)
+        if (deleteError) throw deleteError
+
+        //make the image urls array only the image urls that were not deleted
+        imageUrls = imageUrls?.filter(url => !imagesToDelete.includes(url))
+        setUploadProgress(10)
+    }
+
+    // now upload the new images
+    for (const [index, image] of images.entries()) {
+      const { data: { user } } = await supabase.auth.getUser()
+      if (!user) throw new Error('Not authenticated')
+      
+      //get file type
+      const fileExt = image.name.split('.').pop()
+      //insert only into the user's folder
+      const fileName = `${user.id}/${crypto.randomUUID()}.${fileExt}`
+      
+      const { error: uploadError } = await supabase.storage
+        .from('travel-images')
+        .upload(fileName, image)
+
+      if (uploadError) throw uploadError
+      imageUrls?.push(fileName)
+      setUploadProgress(((index + 1) / totalImages) * 100)
+    }
+    
+    
+      // Create post and get the response
+      const response = await updatePost({
+        id: postToEdit.id,
+        title,
+        content,
+        latitude: location.lat,
+        longitude: location.lng,
+        image_urls: imageUrls,
+        place_id: place?.id,
+        place_name: place?.name,
+        place_url: place?.url,
+        date: date?.format() ?? dayjs().format(),
+        trip_id: tripId || undefined
+      })
+
+      // API returns array with single post
+      const newPost = response[0]
+      
+      
+      // Show success state for 2 seconds before closing
+      setShowSuccess(true)
+      setTimeout(() => {
+        onSuccess(newPost)
+        setShowSuccess(false)
+        handleClose()
+      }, 1000)
+      
+    } catch (error) {
+      console.error('Error creating post:', error)
+    } finally {
+      setLoading(false)
+      setUploadProgress(0)
+    }
+    
+    
+  }
+
+  const handleCreate = async () => {
 
     try {
       // Upload images first
@@ -240,6 +332,7 @@ const CreatePost = ({ open, onClose, onSuccess, google, center, trips, postToEdi
     setTripId(null)
     setImages([])
     setPredictions([])
+    setImagesToDelete([])
     if (searchInputRef.current) {
       searchInputRef.current.value = ''
     }
@@ -307,7 +400,7 @@ const CreatePost = ({ open, onClose, onSuccess, google, center, trips, postToEdi
         }}>
           <CheckCircleIcon width={48} />
           <Typography variant="h6">
-            Post Created!
+          {postToEdit ? 'Post Updated!' : 'Post Created!'}
           </Typography>
         </Box>
       </Backdrop>
@@ -560,6 +653,63 @@ const CreatePost = ({ open, onClose, onSuccess, google, center, trips, postToEdi
               </Box>
             ))}
           </Box>
+
+          {postToEdit?.image_urls && (
+            <Box sx={{ 
+              display: 'flex', 
+              gap: 1,
+              overflowX: 'auto',
+              pb: 1,
+              mb: 2
+            }}>
+              {postToEdit.image_urls
+                .filter(url => !imagesToDelete.includes(url))
+                .map((imageUrl, index) => {
+                  const { data } = supabase.storage
+                    .from('travel-images')
+                    .getPublicUrl(imageUrl)
+
+                  return (
+                    <Box
+                      key={index}
+                      sx={{
+                        position: 'relative',
+                        width: 80,
+                        height: 80,
+                        flexShrink: 0
+                      }}
+                    >
+                      <img
+                        src={data.publicUrl}
+                        alt={`Existing ${index + 1}`}
+                        style={{
+                          width: '100%',
+                          height: '100%',
+                          objectFit: 'cover',
+                          borderRadius: 4
+                        }}
+                      />
+                      <IconButton
+                        size="small"
+                        onClick={() => {
+                          if (window.confirm('Are you sure you want to delete this image?')) {
+                            setImagesToDelete(prev => [...prev, imageUrl])
+                          }
+                        }}
+                        sx={{
+                          position: 'absolute',
+                          top: -8,
+                          right: -8,
+                          bgcolor: 'background.paper'
+                        }}
+                      >
+                        <XMarkIcon width={16} />
+                      </IconButton>
+                    </Box>
+                  )
+              })}
+            </Box>
+          )}
         </Stack>
       </Box>
     </Drawer>

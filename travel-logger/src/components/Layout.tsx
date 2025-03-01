@@ -125,11 +125,16 @@ const Layout = () => {
   }
 
   const handleCreateSuccess = (newPost: TravelPost) => {
+    
+    //if the new post is an update, we just remove the old version from the posts array
     setLoadedData(current => {
       if (!current) return null
       return {
         ...current,
-        posts: [...current.posts, newPost]
+        posts: [
+          ...current.posts.filter(post => post.id !== newPost.id),
+          newPost
+        ]
       }
     })
     setCreatePostOpen(false)
