@@ -1,5 +1,5 @@
 import { Dialog, DialogContent, DialogTitle, Box, Typography, IconButton, Link, DialogActions, Button } from '@mui/material'
-import { Close as CloseIcon } from '@mui/icons-material'
+import { Close as CloseIcon, Edit as EditIcon } from '@mui/icons-material'
 import { useState, useEffect } from 'react'
 import dayjs from 'dayjs'
 import { supabase } from '../lib/supabaseClient'
@@ -11,9 +11,11 @@ interface PostDetailsProps {
   onClose: () => void
   post: TravelPost | null
   trips?: TripsDict
+  //need to add the edit button still and the API
+  onEdit: (post: TravelPost) => void
 }
 
-const PostDetails = ({ open, onClose, post, trips }: PostDetailsProps) => {
+const PostDetails = ({ open, onClose, post, trips, onEdit }: PostDetailsProps) => {
   const [currentImage, setCurrentImage] = useState(0)
   const [currentImageUrl, setCurrentImageUrl] = useState<string>('')
   const [images, setImages] = useState<string[]>([])
@@ -77,9 +79,14 @@ const PostDetails = ({ open, onClose, post, trips }: PostDetailsProps) => {
     >
       <DialogTitle sx={{ m: 0, p: 2, display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
         <div style={{ fontSize: '1.25rem', fontWeight: 500 }}>{post.title}</div>
-        <IconButton onClick={onClose}>
-          <CloseIcon />
-        </IconButton>
+        <Box sx={{ display: 'flex', gap: 1 }}>
+          <IconButton onClick={() => onEdit(post)} size="small">
+            <EditIcon />
+          </IconButton>
+          <IconButton onClick={onClose} size="small">
+            <CloseIcon />
+          </IconButton>
+        </Box>
       </DialogTitle>
       <DialogContent>
         <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2, pt: 2 }}>

@@ -25,4 +25,5 @@ export interface Trip {
   created_at?: string
 }
 
+// the trips dict is a dictionary of trips, where the key is the trip id and the value is the trip object
 export type TripsDict = Record<string, Trip> 

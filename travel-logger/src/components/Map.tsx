@@ -10,6 +10,7 @@ interface MapProps {
   center: { lat: number; lng: number }
   selectedTripId: string | null
   onInitialized?: () => void  // Add optional callback
+  onEditPost: (post: TravelPost) => void
 }
 
 const zoomOnPost = (map: google.maps.Map, post: TravelPost) => {
@@ -23,7 +24,7 @@ const createMarkers = async (
   google: any,
   posts: TravelPost[],
   trips: TripsDict,
-  onPostSelect: (post: TravelPost) => void
+  onPostSelect: (post: TravelPost) => void,
 ) => {
   const { AdvancedMarkerElement, PinElement } = await google.maps.importLibrary("marker") as any
   const markers: any[] = []
@@ -73,11 +74,18 @@ const createMarkers = async (
   return markers
 }
 
-const Map = ({ google, posts, trips, center, selectedTripId, onInitialized }: MapProps) => {
+const Map = ({ google, posts, trips, center, selectedTripId, onInitialized, onEditPost }: MapProps) => {
   const [selectedPost, setSelectedPost] = useState<TravelPost | null>(null)
   const mapRef = useRef<HTMLDivElement>(null)
   const googleMapRef = useRef<google.maps.Map | null>(null)
   const markersRef = useRef<any[]>([])
+
+
+  const handleEditPost = (post: TravelPost) => {
+    //close the post details modal and then call onedit post
+    setSelectedPost(null)
+    onEditPost(post)
+  }
 
   // Initialize map once
   useEffect(() => {
@@ -197,6 +205,7 @@ const Map = ({ google, posts, trips, center, selectedTripId, onInitialized }: Ma
         onClose={() => setSelectedPost(null)}
         post={selectedPost}
         trips={trips}
+        onEdit={handleEditPost}
       />
     </div>
   )

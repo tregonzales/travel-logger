@@ -1,4 +1,4 @@
-import { useState, useRef } from 'react'
+import { useState, useRef, useEffect } from 'react'  
 import { 
   IconButton,
   Box,
@@ -22,7 +22,7 @@ import {
   CheckCircleIcon,
 } from '@heroicons/react/24/outline'
 import { Close as CloseIcon } from '@mui/icons-material'
-import { createPost } from '../lib/api'
+import { createPost, updatePost } from '../lib/api'
 import { getCurrentPosition } from '../lib/geolocation'
 import dayjs, { Dayjs } from 'dayjs'
 import { TravelPost, TripsDict } from '../types'
@@ -35,19 +35,25 @@ interface CreatePostProps {
   google: any
   center: { lat: number; lng: number }
   trips: TripsDict
+  postToEdit: TravelPost | null
 }
 
-const CreatePost = ({ open, onClose, onSuccess, google, center, trips }: CreatePostProps) => {
-  const [title, setTitle] = useState('')
-  const [content, setContent] = useState('')
-  const [location, setLocation] = useState(center)
-  const [place, setPlace] = useState<{
-    id: string;
-    name: string;
-    url: string;
-  } | null>(null)
-  const [date, setDate] = useState<Dayjs | null>(dayjs())
-  const [tripId, setTripId] = useState<string | null>(null)
+const CreatePost = ({ open, onClose, onSuccess, google, center, trips, postToEdit }: CreatePostProps) => {
+  //use initial states if post to edit exists
+  const [title, setTitle] = useState(postToEdit?.title || '')
+  const [content, setContent] = useState(postToEdit?.content || '')
+  const [location, setLocation] = useState({
+    lat: postToEdit?.latitude || center.lat,
+    lng: postToEdit?.longitude || center.lng
+  })
+  const [place, setPlace] = useState(postToEdit ? {
+    id: postToEdit?.place_id || '',
+    name: postToEdit?.place_name || '',
+    url: postToEdit?.place_url || '',
+  } : null)
+  const [date, setDate] = useState<Dayjs | null>(dayjs(postToEdit?.date || dayjs()))
+  const [tripId, setTripId] = useState<string | null>(postToEdit?.trip_id || null)
+  //dont touch because no files to set initially anyway, but we need to handle deleting images at some point
   const [images, setImages] = useState<File[]>([])
   const [loading, setLoading] = useState(false)
   const searchInputRef = useRef<HTMLInputElement>(null)
@@ -55,11 +61,42 @@ const CreatePost = ({ open, onClose, onSuccess, google, center, trips }: CreateP
   const [placesService, setPlacesService] = useState<google.maps.places.PlacesService | null>(null)
   const [uploadProgress, setUploadProgress] = useState(0)
   const [showSuccess, setShowSuccess] = useState(false)
+  const [imagesToDelete, setImagesToDelete] = useState<string[]>([])
 
-  // Add initialization function
+  useEffect(() => {
+    console.log('postToEdit', postToEdit)
+    if (postToEdit) {
+      setTitle(postToEdit.title)
+      setContent(postToEdit.content)
+      setLocation({
+        lat: postToEdit.latitude,
+        lng: postToEdit.longitude
+      })
+      setPlace({
+        id: postToEdit.place_id || '',
+        name: postToEdit.place_name || '',
+        url: postToEdit.place_url || ''
+      })
+      setDate(dayjs(postToEdit.date))
+      console.log('postToEdit.trip_id', postToEdit.trip_id)
+      setTripId(postToEdit.trip_id || null)
+      
+      // search input ref current doesnt exist until we focus on the input text box because thats how we initialize the autocomplete
+      // instead we just set the placeholder value of the input text box to the place name if it exists
+      if (searchInputRef.current && postToEdit.place_name) {
+        searchInputRef.current.value = postToEdit.place_name
+      }
+    }
+  }, [postToEdit])
+
+  // Add initialization function and use initial values if post to edit exists
   const initializeAutocomplete = () => {
     if (google && searchInputRef.current && !placesService) {
       console.log('Initializing autocomplete on focus')
+
+      if (postToEdit) {
+        searchInputRef.current.value = postToEdit.place_name || ''
+      }
       
       // Create services
       const autocomplete = new google.maps.places.Autocomplete(searchInputRef.current, {
@@ -119,10 +156,11 @@ const CreatePost = ({ open, onClose, onSuccess, google, center, trips }: CreateP
     })
   }
 
+  // this doesn't handle image uploading. it handles image selection, but we are not changing the name now lol
   const handleImageUpload = (event: React.ChangeEvent<HTMLInputElement>) => {
     const MAX_IMAGES = 3
     const files = Array.from(event.target.files || [])
-    if (images.length + files.length > MAX_IMAGES) {
+    if (images.length + files.length - imagesToDelete.length > MAX_IMAGES) {
       alert(`Maximum ${MAX_IMAGES} images allowed`)
       return
     }
@@ -133,10 +171,100 @@ const CreatePost = ({ open, onClose, onSuccess, google, center, trips }: CreateP
     setImages(current => current.filter((_, i) => i !== index))
   }
 
+
   const handleSubmit = async () => {
+
     if (!title || !location) return
+    
     setLoading(true)
     setUploadProgress(0)
+
+    if (postToEdit) {
+      await handleUpdate()
+    } else {
+      await handleCreate()
+    }
+  }
+
+  const handleUpdate = async () => {
+
+    if (!postToEdit) return
+
+    try {
+    // handle images first
+    let imageUrls = postToEdit.image_urls
+    const totalImages = images.length
+
+    //first delete the images that are too be deleted, and do it shitty without checking if its all successful because im lazy rn
+    if (imagesToDelete.length > 0) {
+      const {error: deleteError} = await supabase.storage
+        .from('travel-images')
+        .remove(imagesToDelete)
+        if (deleteError) throw deleteError
+
+        //make the image urls array only the image urls that were not deleted
+        imageUrls = imageUrls?.filter(url => !imagesToDelete.includes(url))
+        setUploadProgress(10)
+    }
+
+    // now upload the new images
+    for (const [index, image] of images.entries()) {
+      const { data: { user } } = await supabase.auth.getUser()
+      if (!user) throw new Error('Not authenticated')
+      
+      //get file type
+      const fileExt = image.name.split('.').pop()
+      //insert only into the user's folder
+      const fileName = `${user.id}/${crypto.randomUUID()}.${fileExt}`
+      
+      const { error: uploadError } = await supabase.storage
+        .from('travel-images')
+        .upload(fileName, image)
+
+      if (uploadError) throw uploadError
+      imageUrls?.push(fileName)
+      setUploadProgress(((index + 1) / totalImages) * 100)
+    }
+    
+    
+      // Create post and get the response
+      const response = await updatePost({
+        id: postToEdit.id,
+        title,
+        content,
+        latitude: location.lat,
+        longitude: location.lng,
+        image_urls: imageUrls,
+        place_id: place?.id,
+        place_name: place?.name,
+        place_url: place?.url,
+        date: date?.format() ?? dayjs().format(),
+        trip_id: tripId || undefined
+      })
+
+      // API returns array with single post
+      const newPost = response[0]
+      
+      
+      // Show success state for 2 seconds before closing
+      setShowSuccess(true)
+      setTimeout(() => {
+        onSuccess(newPost)
+        setShowSuccess(false)
+        handleClose()
+      }, 1000)
+      
+    } catch (error) {
+      console.error('Error creating post:', error)
+    } finally {
+      setLoading(false)
+      setUploadProgress(0)
+    }
+    
+    
+  }
+
+  const handleCreate = async () => {
 
     try {
       // Upload images first
@@ -204,6 +332,7 @@ const CreatePost = ({ open, onClose, onSuccess, google, center, trips }: CreateP
     setTripId(null)
     setImages([])
     setPredictions([])
+    setImagesToDelete([])
     if (searchInputRef.current) {
       searchInputRef.current.value = ''
     }
@@ -271,7 +400,7 @@ const CreatePost = ({ open, onClose, onSuccess, google, center, trips }: CreateP
         }}>
           <CheckCircleIcon width={48} />
           <Typography variant="h6">
-            Post Created!
+          {postToEdit ? 'Post Updated!' : 'Post Created!'}
           </Typography>
         </Box>
       </Backdrop>
@@ -281,13 +410,13 @@ const CreatePost = ({ open, onClose, onSuccess, google, center, trips }: CreateP
           <IconButton onClick={handleClose} size="small" sx={{ mr: 2 }}>
             <CloseIcon />
           </IconButton>
-          <Typography variant="h6" sx={{ flex: 1 }}>Create New Post</Typography>
+          <Typography variant="h6" sx={{ flex: 1 }}>{postToEdit ? 'Edit Post' : 'Create New Post'}</Typography>
           <Button
             variant="contained"
             onClick={handleSubmit}
             disabled={!title || !location || loading}
           >
-            Create Post
+            {postToEdit ? 'Update Post' : 'Create Post'}
           </Button>
         </Box>
 
@@ -303,7 +432,7 @@ const CreatePost = ({ open, onClose, onSuccess, google, center, trips }: CreateP
           {/* Location Search */}
           <Box sx={{ position: 'relative' }}>
             <TextField
-              placeholder="Search location"
+              placeholder={postToEdit ? postToEdit.place_name : "Search location"}
               inputRef={searchInputRef}
               variant="standard"
               fullWidth
@@ -337,6 +466,7 @@ const CreatePost = ({ open, onClose, onSuccess, google, center, trips }: CreateP
                     }}
                     onClick={() => {
                       if (searchInputRef.current) {
+                        //COME BACK TO THIS FOR EDIT POST , SETTING PLACE AND LOCATION IS EASY BUT THE VALUE HERE MAYBE WEIRD
                         searchInputRef.current.value = prediction.description
                         setPredictions([])
 
@@ -412,7 +542,7 @@ const CreatePost = ({ open, onClose, onSuccess, google, center, trips }: CreateP
             </Box>
           )}
 
-          {/* Trip Selection */}
+          {/* Trip Selection may also be weird */}
           <FormControl variant="standard" size="small">
             <Select
               value={tripId || ''}
@@ -523,6 +653,63 @@ const CreatePost = ({ open, onClose, onSuccess, google, center, trips }: CreateP
               </Box>
             ))}
           </Box>
+
+          {postToEdit?.image_urls && (
+            <Box sx={{ 
+              display: 'flex', 
+              gap: 1,
+              overflowX: 'auto',
+              pb: 1,
+              mb: 2
+            }}>
+              {postToEdit.image_urls
+                .filter(url => !imagesToDelete.includes(url))
+                .map((imageUrl, index) => {
+                  const { data } = supabase.storage
+                    .from('travel-images')
+                    .getPublicUrl(imageUrl)
+
+                  return (
+                    <Box
+                      key={index}
+                      sx={{
+                        position: 'relative',
+                        width: 80,
+                        height: 80,
+                        flexShrink: 0
+                      }}
+                    >
+                      <img
+                        src={data.publicUrl}
+                        alt={`Existing ${index + 1}`}
+                        style={{
+                          width: '100%',
+                          height: '100%',
+                          objectFit: 'cover',
+                          borderRadius: 4
+                        }}
+                      />
+                      <IconButton
+                        size="small"
+                        onClick={() => {
+                          if (window.confirm('Are you sure you want to delete this image?')) {
+                            setImagesToDelete(prev => [...prev, imageUrl])
+                          }
+                        }}
+                        sx={{
+                          position: 'absolute',
+                          top: -8,
+                          right: -8,
+                          bgcolor: 'background.paper'
+                        }}
+                      >
+                        <XMarkIcon width={16} />
+                      </IconButton>
+                    </Box>
+                  )
+              })}
+            </Box>
+          )}
         </Stack>
       </Box>
     </Drawer>

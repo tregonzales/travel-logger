@@ -50,7 +50,7 @@ const Layout = () => {
   const [error, setError] = useState<string | null>(null)
   const [mapInitialized, setMapInitialized] = useState(false)
   const [selectedTripId, setSelectedTripId] = useState<string | null>(null)
-
+  const [postToEdit, setPostToEdit] = useState<TravelPost | null>(null)
   const sortTripsDict = (unsortedTrips: TripsDict): TripsDict => {
     const trips: TripsDict = {}
     Object.values(unsortedTrips)
@@ -125,11 +125,16 @@ const Layout = () => {
   }
 
   const handleCreateSuccess = (newPost: TravelPost) => {
+    
+    //if the new post is an update, we just remove the old version from the posts array
     setLoadedData(current => {
       if (!current) return null
       return {
         ...current,
-        posts: [...current.posts, newPost]
+        posts: [
+          ...current.posts.filter(post => post.id !== newPost.id),
+          newPost
+        ]
       }
     })
     setCreatePostOpen(false)
@@ -152,6 +157,12 @@ const Layout = () => {
 
   const handleMapInitialized = () => {
     setMapInitialized(true)
+  }
+
+  const handleEditPost = (post: TravelPost) => {
+    console.log('handleEditPost in layout', post)
+    setPostToEdit(post)
+    setCreatePostOpen(true)
   }
 
   if (!loadedData) return null
@@ -186,6 +197,7 @@ const Layout = () => {
           center={loadedData.center}
           selectedTripId={selectedTripId}
           onInitialized={handleMapInitialized}
+          onEditPost={handleEditPost}
         />
       </Box>
 
@@ -204,11 +216,15 @@ const Layout = () => {
       {/* Modals float above everything */}
       <CreatePost 
         open={createPostOpen}
-        onClose={() => setCreatePostOpen(false)} 
+        onClose={() => {
+          setCreatePostOpen(false)
+          setPostToEdit(null)
+        }} 
         onSuccess={handleCreateSuccess}
         google={loadedData.google}
         center={loadedData.center}
         trips={loadedData.trips}
+        postToEdit={postToEdit}
       />
       <CreateTrip
         open={createTripOpen}

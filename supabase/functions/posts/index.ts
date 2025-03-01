@@ -3,6 +3,7 @@ import { createClient, SupabaseClient } from 'https://esm.sh/@supabase/supabase-
 import { corsHeaders } from '../_shared/cors.ts'
 
 interface TravelPost {
+  id?: string
   title: string
   content: string
   latitude: number
@@ -72,7 +73,30 @@ serve(async (req: Request) => {
           {
             ...postData,
             user_id: user.id,
-            trip_id: postData.trip_id
+            // trip_id: postData.trip_id
+          }
+        ])
+        .select()
+
+      if (createError) {
+        throw createError
+      }
+
+      return new Response(JSON.stringify(newPost), {
+        headers: { ...corsHeaders, 'Content-Type': 'application/json' }
+      })
+    }
+
+    if (req.method === 'PATCH') {
+      const postData: TravelPost = await req.json()
+      
+      const { data: newPost, error: createError } = await supabaseClient
+        .from('travel_posts')
+        .upsert([
+          {
+            ...postData,
+            user_id: user.id,
+            // trip_id: postData.trip_id
           }
         ])
         .select()

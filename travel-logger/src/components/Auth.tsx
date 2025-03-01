@@ -86,4 +86,35 @@ const AuthPage = () => {
   )
 }
 
+{/* <Auth
+  supabaseClient={supabase}
+  localization={{
+    variables: {
+      sign_up: {
+        email_label: 'Email',
+        password_label: 'Password',
+        button_label: 'Create Account',
+        link_text: 'Don\'t have an account? Sign up',
+        confirmation_text: 'Check your email for the confirmation link',
+      },
+      sign_in: {
+        email_label: 'Email',
+        password_label: 'Password',
+        button_label: 'Sign In',
+        link_text: 'Already have an account? Sign in',
+      },
+      forgotten_password: {
+        email_label: 'Email',
+        button_label: 'Send Reset Instructions',
+        confirmation_text: 'Check your email for the password reset link',
+      },
+      magic_link: {
+        email_label: 'Email',
+        button_label: 'Send Magic Link',
+        confirmation_text: 'Check your email for the magic link',
+      }
+    }
+  }}
+/> */}
+
 export default AuthPage 

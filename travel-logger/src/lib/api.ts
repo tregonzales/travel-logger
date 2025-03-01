@@ -31,6 +31,29 @@ export const createPost = async (data: Omit<TravelPost, 'id' | 'user_id'>) => {
   return response.json()
 }
 
+export const updatePost = async (data: Omit<TravelPost, 'user_id'>) => {
+  const { data: { session } } = await supabase.auth.getSession()
+  if (!session) {
+    throw new Error('Not authenticated')
+  }
+
+  const response = await fetch(`${FUNCTION_URL}/posts`, {
+    method: 'PATCH',
+    headers: {
+      'Content-Type': 'application/json',
+      'Authorization': `Bearer ${session.access_token}`
+    },
+    body: JSON.stringify(data)
+  })
+
+  if (!response.ok) {
+    const error = await response.json()
+    throw new Error(`Failed to create post: ${error.details || error.error}`)
+  }
+
+  return response.json()
+}
+
 export const updateProfile = async (data: ProfileData) => {
   const { data: { session } } = await supabase.auth.getSession()
   if (!session) {
