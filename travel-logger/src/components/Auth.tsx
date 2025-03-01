@@ -5,7 +5,6 @@ import {
   Button, 
   Typography, 
   Link, 
-  CircularProgress,
   Paper,
   Alert,
   Snackbar
