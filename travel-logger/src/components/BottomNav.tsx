@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
-import { TripsDict } from '../types'
+import { TripsDict, Friendship } from '../types'
 import { 
   Box, 
   BottomNavigation, 
@@ -27,6 +27,9 @@ interface BottomNavProps {
   onCreateTrip: () => void
   onProfile: () => void
   trips: TripsDict
+  friendships: Friendship[]
+  incomingRequests: Friendship[]
+  outgoingRequests: Friendship[]
   onTripSelect: (tripId: string) => void
   handleLogout: () => void
 }

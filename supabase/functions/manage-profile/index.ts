@@ -2,6 +2,8 @@ import { serve } from 'https://deno.land/std@0.168.0/http/server.ts'
 import { createClient, SupabaseClient } from 'https://esm.sh/@supabase/supabase-js@2.1.0'
 import { corsHeaders } from '../_shared/cors.ts'
 
+// need to add a max character limit
+
 interface ProfileData {
   username: string
   avatar_url?: string
@@ -49,11 +51,10 @@ serve(async (req: Request) => {
 
       const { data: profile, error: updateError } = await supabaseClient
         .from('profiles')
-        .upsert({
-          username: profileData.username,
-          avatar_url: profileData.avatar_url,
-          id: user.id
+        .update({
+          username: profileData.username
         })
+        .eq('id', user.id)
         .select()
 
       if (updateError) {

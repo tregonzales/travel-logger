@@ -1,5 +1,5 @@
 import { supabase } from './supabaseClient'
-import { TravelPost, Trip, TripsDict } from '../types'
+import { TravelPost, Trip, TripsDict, FriendshipRequest } from '../types'
 
 interface ProfileData {
   username: string
@@ -181,3 +181,70 @@ export const fetchTrips = async () => {
   
   return tripsDict
 } 
+
+export const sendFriendshipRequest = async (data: FriendshipRequest) => {
+  const { data: { session } } = await supabase.auth.getSession()
+  if (!session) {
+    throw new Error('Not authenticated')
+  }
+
+  const response = await fetch(`${FUNCTION_URL}/friends/send-request`, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      'Authorization': `Bearer ${session.access_token}`
+    },
+    body: JSON.stringify(data)
+  })
+
+  if (!response.ok) {
+    const error = await response.json()
+    throw new Error(`Failed to send friendship request: ${error.details || error.error}`)
+  }
+
+  return response.json()
+}
+
+export const fetchFriendships= async () => {
+  const { data: { session } } = await supabase.auth.getSession()
+  if (!session) {
+    throw new Error('Not authenticated')
+  }
+
+  const response = await fetch(`${FUNCTION_URL}/friends/get-friends`, {
+    headers: {
+      'Content-Type': 'application/json',
+      'Authorization': `Bearer ${session.access_token}`
+    }
+  })
+
+  if (!response.ok) {
+    const error = await response.json()
+    throw new Error(`Failed to fetch friendships: ${error.details || error.error}`)
+  }
+
+  return response.json()
+}
+
+export const respondToFriendshipRequest = async (data: FriendshipRequest) => {
+  const { data: { session } } = await supabase.auth.getSession()
+  if (!session) {
+    throw new Error('Not authenticated')
+  }
+
+  const response = await fetch(`${FUNCTION_URL}/friends/respond-to-request`, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      'Authorization': `Bearer ${session.access_token}`
+    },
+    body: JSON.stringify(data)
+  })
+
+  if (!response.ok) {
+    const error = await response.json()
+    throw new Error(`Failed to respond to friendship request: ${error.details || error.error}`)
+  }
+
+  return response.json()  
+}

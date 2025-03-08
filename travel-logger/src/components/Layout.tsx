@@ -2,8 +2,8 @@ import { Box, Typography } from '@mui/material'
 import { useState, useEffect } from 'react'
 import { supabase } from '../lib/supabaseClient'
 import { loadGoogleMaps } from './GoogleMapsLoader'
-import { fetchPosts, fetchTrips } from '../lib/api'
-import { TravelPost, Trip, TripsDict } from '../types'
+import { fetchPosts, fetchTrips, fetchFriendships } from '../lib/api'
+import { TravelPost, Trip, TripsDict, Friendship } from '../types'
 import CreatePost from './CreatePost'
 import CreateTrip from './CreateTrip'
 import UpdateProfile from './UpdateProfile'
@@ -12,13 +12,15 @@ import BottomNav from './BottomNav'
 import dayjs from 'dayjs'
 import { getCurrentPosition } from '../lib/geolocation'
 import LoadingScreen from './LoadingScreen'
-// import MapGL from './MapGL'
 
 interface LoadedData {
   google: any
   posts: TravelPost[]
   trips: TripsDict
   center: { lat: number; lng: number }
+  friendships: Friendship[],
+  incomingRequests: Friendship[],
+  outgoingRequests: Friendship[]
 }
 
 /**
@@ -52,6 +54,8 @@ const Layout = () => {
   const [mapInitialized, setMapInitialized] = useState(false)
   const [selectedTripId, setSelectedTripId] = useState<string | null>(null)
   const [postToEdit, setPostToEdit] = useState<TravelPost | null>(null)
+
+  //sort the trips by start date
   const sortTripsDict = (unsortedTrips: TripsDict): TripsDict => {
     const trips: TripsDict = {}
     Object.values(unsortedTrips)
@@ -71,11 +75,12 @@ const Layout = () => {
         console.log('Starting to load dependencies')
         
         // Load remaining dependencies
-        const [google, posts, trips, position] = await Promise.all([
+        const [google, posts, trips, position, friendshipData] = await Promise.all([
           loadGoogleMaps(),
           fetchPosts(),
           fetchTrips().then(sortTripsDict),
-          getCurrentPosition()
+          getCurrentPosition(),
+          fetchFriendships()
         ])
 
         if (mounted) {
@@ -84,7 +89,10 @@ const Layout = () => {
             google,
             posts,
             trips,
-            center: position
+            center: position,
+            friendships: friendshipData.friends,
+            incomingRequests: friendshipData.incoming_requests,
+            outgoingRequests: friendshipData.outgoing_requests
           })
           setIsLoading(false)
         }
@@ -179,14 +187,6 @@ const Layout = () => {
         right: 0,
         bottom: 0
       }}>
-        {/* <MapGL 
-          google={loadedData.google}
-          posts={loadedData.posts}
-          trips={loadedData.trips}
-          center={loadedData.center}
-          selectedTripId={selectedTripId}
-          onInitialized={handleMapInitialized}
-        /> */}
         <Map 
           google={loadedData.google}
           posts={loadedData.posts}
@@ -205,6 +205,9 @@ const Layout = () => {
           onCreateTrip={() => setCreateTripOpen(true)}
           onProfile={() => setProfileOpen(true)}
           trips={loadedData.trips}
+          friendships={loadedData.friendships}
+          incomingRequests={loadedData.incomingRequests}
+          outgoingRequests={loadedData.outgoingRequests}
           onTripSelect={setSelectedTripId}
           handleLogout={handleLogout}
         />

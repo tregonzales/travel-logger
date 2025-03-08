@@ -3,39 +3,48 @@ import { Friendship } from '../_shared/types.ts'
 
 /**
  * Handles sending a friend request to another user
+ * The api signature is:
+ * {
+ *  "receiver_username": "string"
+ * }
  */
 export async function handleSendRequest(req: Request, supabase, user) {
   try {
     // Parse request body
-    const { receiver_id } = await req.json()
+    const { receiver_username } = await req.json()
     
     // Validate input
-    if (!receiver_id) {
-      throw new Error('receiver_id is required')
+    if (!receiver_username) {
+      throw new Error('receiver_username is required')
     }
+
+    // Check if receiver exists by username submitted for the friend request
+    const { data: receiver, error: receiverError } = await supabase
+      .from('profiles')
+      .select('id')
+      .eq('username', receiver_username)
+      .single()
     
     // Prevent sending request to self
+
+    // set our friend request receiver
+    const receiver_id = receiver.id
+
     if (receiver_id === user.id) {
       throw new Error('Cannot send friend request to yourself')
     }
     
-    // Check if addressee exists
-    const { data: addressee, error: addresseeError } = await supabase
-      .from('profiles')
-      .select('id')
-      .eq('id', receiver_id)
-      .single()
-    
-    if (addresseeError || !addressee) {
+    if (receiverError || !receiver) {
       throw new Error('User not found')
     }
     
-    // Check if friendship already exists -- Delete after we make the unique constraint on the receiver_id and requester_id
+    // Check if friendship already exists 
     const { data: existingFriendships, error: existingError } = await supabase
       .from('friendships')
       .select('*')
       .or(`and(requester_id.eq.${user.id},receiver_id.eq.${receiver_id}),and(requester_id.eq.${receiver_id},receiver_id.eq.${user.id})`)
     
+      // handle db error once constraint is added for requester and receiver are there
     if (existingError) {
       throw new Error(existingError.message)
     }
@@ -48,12 +57,12 @@ export async function handleSendRequest(req: Request, supabase, user) {
         throw new Error('You are already friends with this user')
       }
       
-      // If there's a pending request from the addressee to the user
+      // If there's a pending request from the receiver to the user
       if (friendship.status === 'pending' && friendship.requester_id === receiver_id) {
         throw new Error('This user has already sent you a friend request')
       }
       
-      // If there's a pending request from the user to the addressee
+      // If there's a pending request from the user to the receiver
       if (friendship.status === 'pending' && friendship.requester_id === user.id) {
         throw new Error('You have already sent a friend request to this user')
       }
@@ -88,8 +97,7 @@ export async function handleSendRequest(req: Request, supabase, user) {
       .from('friendships')
       .insert({
         requester_id: user.id,
-        receiver_id: receiver_id,
-        status: 'pending'
+        receiver_id: receiver_id
       })
       .select()
       .single()

@@ -1,38 +1,17 @@
 import { corsHeaders } from '../_shared/cors.ts'
-import { FriendshipResponse, EnrichedFriendship } from '../_shared/types.ts'
+import { FriendshipResponse } from '../_shared/types.ts'
 
 /**
  * Handles retrieving a user's friends and pending friend requests
  */
 export async function handleGetFriends(req: Request, supabase, user) {
   try {
-    // Parse query parameters
-    const url = new URL(req.url)
-    const status = url.searchParams.get('status') // Optional filter by status
-    
-    // Base query to get all friendships where the user is involved
-    let query = supabase
+    const { data: friendships, error } = await supabase
       .from('friendships')
-      .select(`
-        id,
-        requester_id,
-        addressee_id,
-        status,
-        created_at,
-        updated_at,
-        profiles_requester:requester_id(id, username, full_name, avatar_url),
-        profiles_addressee:addressee_id(id, username, full_name, avatar_url)
-      `)
-      .or(`requester_id.eq.${user.id},addressee_id.eq.${user.id}`)
-    
-    // Apply status filter if provided
-    if (status) {
-      query = query.eq('status', status)
-    }
-    
-    // Execute the query
-    const { data: friendships, error } = await query.order('created_at', { ascending: false })
-    
+      .select(`*`)
+      .or(`requester_id.eq.${user.id},receiver_id.eq.${user.id}`)
+      .order('requested_at', { ascending: false })
+
     if (error) {
       throw new Error(error.message)
     }
@@ -41,22 +20,29 @@ export async function handleGetFriends(req: Request, supabase, user) {
     const result = {
       friends: [],
       incoming_requests: [],
-      outgoing_requests: [],
-      rejected: []
+      outgoing_requests: []
     }
     
     friendships.forEach(friendship => {
       // Determine if the user is the requester or addressee
       const isRequester = friendship.requester_id === user
 
+      //get the other user's username, if there is no username just use the user id
+      let otherUsername = isRequester ? supabase.from('profiles').select('username').eq('id', friendship.receiver_id).single() 
+      : supabase.from('profiles').select('username').eq('id', friendship.requester_id).single()
+
+      if (otherUsername === null) {
+        otherUsername = isRequester ? friendship.receiver_id : friendship.requester_id
+      }
+
       // Categorize based on status and direction
       if (friendship.status === 'accepted') {
-        result.friends.push(friendship)
+        result.friends.push({...friendship, other_username: otherUsername})
       } else if (friendship.status === 'pending') {
         if (isRequester) {
-          result.outgoing_requests.push(friendship)
+          result.outgoing_requests.push({...friendship, other_username: otherUsername})
         } else {
-          result.incoming_requests.push(friendship)
+          result.incoming_requests.push({...friendship, other_username: otherUsername})
         }
       }
       //ignore rejected friendships

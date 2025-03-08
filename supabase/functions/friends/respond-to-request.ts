@@ -3,6 +3,11 @@ import { Friendship } from '../_shared/types.ts'
 
 /**
  * Handles responding to a friend request (accept or reject)
+ * The api signature is:
+ * {
+ *  "friendship_id": "string",
+ *  "response": "string" -- accept or reject
+ * }
  */
 export async function handleRespondToRequest(req: Request, supabase, user) {
   try {
@@ -18,12 +23,12 @@ export async function handleRespondToRequest(req: Request, supabase, user) {
       throw new Error('response must be either "accept" or "reject"')
     }
     
-    // Verify the friendship exists and user is the addressee
+    // Verify the friendship exists and user is the receiver -- i dont really need to do this since the db policy handles it but we dont care about extra queries rn
     const { data: friendship, error: fetchError } = await supabase
       .from('friendships')
       .select('*')
       .eq('id', friendship_id)
-      .eq('addressee_id', user.id)
+      .eq('receiver_id', user.id)
       .eq('status', 'pending')
       .single()
     
