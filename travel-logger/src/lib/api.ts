@@ -317,3 +317,48 @@ export const respondToFriendshipRequest = async (data: {friendship_id: string, r
   console.log('respondToFriendshipRequest result', result)
   return result
 }
+
+export const updateTrip = async (data: Trip) => {
+  const { data: { session } } = await supabase.auth.getSession()
+  if (!session) {
+    throw new Error('Not authenticated')
+  }
+
+  const response = await fetch(`${FUNCTION_URL}/trips`, {
+    method: 'PATCH',
+    headers: {
+      'Content-Type': 'application/json',
+      'Authorization': `Bearer ${session.access_token}`
+    },
+    body: JSON.stringify(data)
+  })
+
+  if (!response.ok) {
+    const error = await response.json()
+    throw new Error(`Failed to update trip: ${error.details || error.error}`)
+  }
+
+  return response.json()
+}
+
+export const deleteTrip = async (tripId: string) => {
+  const { data: { session } } = await supabase.auth.getSession()
+  if (!session) {
+    throw new Error('Not authenticated')
+  }
+
+  const response = await fetch(`${FUNCTION_URL}/trips?tripId=${tripId}`, {
+    method: 'DELETE',
+    headers: {
+      'Content-Type': 'application/json',
+      'Authorization': `Bearer ${session.access_token}`
+    }
+  })
+
+  if (!response.ok) {
+    const error = await response.json()
+    throw new Error(`Failed to delete trip: ${error.details || error.error}`)
+  }
+
+  return response.json()
+}

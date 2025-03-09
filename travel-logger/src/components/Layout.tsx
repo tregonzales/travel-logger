@@ -56,6 +56,7 @@ const Layout = () => {
   const [mapInitialized, setMapInitialized] = useState(false)
   const [selectedTripId, setSelectedTripId] = useState<string | null>(null)
   const [postToEdit, setPostToEdit] = useState<TravelPost | null>(null)
+  const [tripToEdit, setTripToEdit] = useState<Trip | null>(null)
   const [searchParams, setSearchParams] = useSearchParams()
 
   //if the url has a friendId param, we open the friends drawer
@@ -189,9 +190,19 @@ const Layout = () => {
     setCreatePostOpen(false)
   }
 
-  const handleTripSuccess = (newTrip: Trip) => {
+  const handleTripSuccess = (newTrip: Trip, isDelete?: boolean) => {
     setLoadedData(current => {
       if (!current) return null
+      
+      if (isDelete) {
+        const { [newTrip.id]: _, ...remainingTrips } = current.trips
+        return {
+          ...current,
+          trips: sortTripsDict(remainingTrips)
+        }
+      }
+
+      // For create/update
       const updatedTrips = {
         ...current.trips,
         [newTrip.id]: newTrip
@@ -202,6 +213,7 @@ const Layout = () => {
       }
     })
     setCreateTripOpen(false)
+    setTripToEdit(null)
   }
 
   const handleMapInitialized = () => {
@@ -323,6 +335,10 @@ const Layout = () => {
           incomingRequests={loadedData.incomingRequests}
           outgoingRequests={loadedData.outgoingRequests}
           onTripSelect={setSelectedTripId}
+          onEditTrip={(trip: Trip) => {
+            setTripToEdit(trip)
+            setCreateTripOpen(true)
+          }}
           handleLogout={handleLogout}
           onFriendshipUpdate={handleFriendshipUpdate}
           onNewRequest={handleNewRequest}
@@ -344,8 +360,12 @@ const Layout = () => {
       />
       <CreateTrip
         open={createTripOpen}
-        onClose={() => setCreateTripOpen(false)}
+        onClose={() => {
+          setCreateTripOpen(false)
+          setTripToEdit(null)
+        }}
         onSuccess={handleTripSuccess}
+        tripToEdit={tripToEdit}
       />
       <UpdateProfile 
         open={profileOpen}

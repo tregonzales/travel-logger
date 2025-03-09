@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import { 
   Box,
   Button,
@@ -11,16 +11,17 @@ import {
 import { Close as CloseIcon } from '@mui/icons-material'
 import { DatePicker } from '@mui/x-date-pickers'
 import dayjs, { Dayjs } from 'dayjs'
-import { createTrip } from '../lib/api'
+import { createTrip, updateTrip, deleteTrip } from '../lib/api'
 import { Trip } from '../types'
 
 interface CreateTripProps {
   open: boolean
   onClose: () => void
-  onSuccess: (trip: Trip) => void
+  onSuccess: (trip: Trip, isDelete?: boolean) => void
+  tripToEdit?: Trip | null
 }
 
-const CreateTrip = ({ open, onClose, onSuccess }: CreateTripProps) => {
+const CreateTrip = ({ open, onClose, onSuccess, tripToEdit }: CreateTripProps) => {
   const [title, setTitle] = useState('')
   const [content, setContent] = useState('')
   const [startDate, setStartDate] = useState<Dayjs | null>(dayjs())
@@ -29,35 +30,74 @@ const CreateTrip = ({ open, onClose, onSuccess }: CreateTripProps) => {
   const [marker, setMarker] = useState('📍') // Default marker
   const [loading, setLoading] = useState(false)
 
+  // Reset form when tripToEdit changes
+  useEffect(() => {
+    if (tripToEdit) {
+      setTitle(tripToEdit.title)
+      setContent(tripToEdit.content || '')
+      setStartDate(dayjs(tripToEdit.start_date))
+      setEndDate(dayjs(tripToEdit.end_date))
+      setColor(tripToEdit.color)
+      setMarker(tripToEdit.marker || '📍')
+    } else {
+      // Reset form
+      setTitle('')
+      setContent('')
+      setStartDate(dayjs())
+      setEndDate(dayjs())
+      setColor('#3B82F6')
+      setMarker('📍')
+    }
+  }, [tripToEdit])
+
   const handleSubmit = async () => {
     if (!title) return
     setLoading(true)
 
     try {
-      const response = await createTrip({
+      const tripData = {
         title,
         content,
         start_date: startDate?.format(),
         end_date: endDate?.format(),
         color,
-        marker: marker || '📍' // Use default if empty
-      })
+        marker: marker || '📍'
+      }
+
+      let response
+      if (tripToEdit) {
+        response = await updateTrip({
+          ...tripData,
+          id: tripToEdit.id,
+          user_id: tripToEdit.user_id
+        })
+      } else {
+        response = await createTrip(tripData)
+      }
 
       const newTrip = response[0]
-      console.log('Trip created:', newTrip)
+      console.log('Trip created/updated:', newTrip)
       
-      // Reset form
-      setTitle('')
-      setContent('')
-      setStartDate(dayjs())  // Reset to today
-      setEndDate(dayjs())    // Reset to today
-      setColor('#3B82F6')
-      setMarker('📍')
-      
-      onSuccess(newTrip)  // Call only once
+      onSuccess(newTrip)
       onClose()
     } catch (error) {
-      console.error('Error creating trip:', error)
+      console.error('Error creating/updating trip:', error)
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  const handleDelete = async () => {
+    if (!tripToEdit) return
+    setLoading(true)
+
+    try {
+      const response = await deleteTrip(tripToEdit.id)
+      console.log('Trip deleted:', response)
+      onSuccess(tripToEdit, true)
+      onClose()
+    } catch (error) {
+      console.error('Error deleting trip:', error)
     } finally {
       setLoading(false)
     }
@@ -82,14 +122,28 @@ const CreateTrip = ({ open, onClose, onSuccess }: CreateTripProps) => {
           <IconButton onClick={onClose} size="small" sx={{ mr: 2 }}>
             <CloseIcon />
           </IconButton>
-          <Typography variant="h6" sx={{ flex: 1 }}>Create New Trip</Typography>
-          <Button
-            variant="contained"
-            onClick={handleSubmit}
-            disabled={!title || !startDate || !endDate || loading}
-          >
-            Create Trip
-          </Button>
+          <Typography variant="h6" sx={{ flex: 1 }}>
+            {tripToEdit ? 'Edit Trip' : 'Create New Trip'}
+          </Typography>
+          <Stack direction="row" spacing={1}>
+            {tripToEdit && (
+              <Button
+                variant="outlined"
+                color="error"
+                onClick={handleDelete}
+                disabled={loading}
+              >
+                Delete
+              </Button>
+            )}
+            <Button
+              variant="contained"
+              onClick={handleSubmit}
+              disabled={!title || !startDate || !endDate || loading}
+            >
+              {tripToEdit ? 'Update' : 'Create'}
+            </Button>
+          </Stack>
         </Box>
 
         <Stack spacing={3} sx={{ flex: 1 }}>

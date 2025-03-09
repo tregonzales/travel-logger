@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useLocation, useNavigate, useSearchParams } from 'react-router-dom'
-import { TripsDict, Friendship } from '../types'
+import { TripsDict, Friendship, Trip } from '../types'
 import { 
   Box, 
   BottomNavigation, 
@@ -10,6 +10,8 @@ import {
   ListItem,
   ListItemIcon,
   ListItemText,
+  ListItemSecondaryAction,
+  IconButton,
 } from '@mui/material'
 import {
   MapIcon,
@@ -17,7 +19,8 @@ import {
   PlusCircleIcon,
   UserGroupIcon,
   UserIcon,
-  ArrowRightStartOnRectangleIcon as LogoutIcon
+  ArrowRightStartOnRectangleIcon as LogoutIcon,
+  PencilIcon
 } from '@heroicons/react/24/outline'
 import dayjs from 'dayjs'
 import FriendsDrawer from './FriendsDrawer'
@@ -31,6 +34,7 @@ interface BottomNavProps {
   incomingRequests: Friendship[]
   outgoingRequests: Friendship[]
   onTripSelect: (tripId: string) => void
+  onEditTrip: (trip: Trip) => void
   handleLogout: () => void
   onFriendshipUpdate: (newFriendship: Friendship) => void
   onNewRequest: (newRequest: Friendship) => void
@@ -44,7 +48,8 @@ const BottomNav = ({
   friendships,
   incomingRequests,
   outgoingRequests,
-  onTripSelect, 
+  onTripSelect,
+  onEditTrip,
   handleLogout,
   onFriendshipUpdate,
   onNewRequest
@@ -66,8 +71,14 @@ const BottomNav = ({
     setTimeout(() => setIsCreateActive(false), 200)
   }
 
-  const handleTripClick = (tripId: string) => {
-    onTripSelect(tripId)
+  const handleTripClick = (trip: Trip) => {
+    onTripSelect(trip.id)
+    setTripsDrawerOpen(false)
+  }
+
+  const handleTripEdit = (e: React.MouseEvent, trip: Trip) => {
+    e.stopPropagation() // Prevent trip selection
+    onEditTrip(trip)
     setTripsDrawerOpen(false)
   }
 
@@ -222,12 +233,13 @@ const BottomNav = ({
           {Object.values(trips).map((trip) => (
             <ListItem 
               key={trip.id}
-              onClick={() => handleTripClick(trip.id)}
+              onClick={() => handleTripClick(trip)}
               sx={{
                 transition: 'background-color 0.2s',
                 '&:active': {
                   backgroundColor: 'rgba(0, 0, 0, 0.1)'
-                }
+                },
+                pr: 8 // Add padding for edit button
               }}
             >
               <ListItemIcon>
@@ -237,6 +249,21 @@ const BottomNav = ({
                 primary={trip.title}
                 secondary={`${dayjs(trip.start_date).format('MMM D')} - ${dayjs(trip.end_date).format('MMM D, YYYY')}`}
               />
+              {!friendId && (
+                <ListItemSecondaryAction>
+                  <IconButton 
+                    edge="end" 
+                    onClick={(e) => handleTripEdit(e, trip)}
+                    sx={{
+                      '&:hover': {
+                        backgroundColor: 'rgba(0, 0, 0, 0.04)'
+                      }
+                    }}
+                  >
+                    <Box component={PencilIcon} sx={{ width: 20, height: 20 }} />
+                  </IconButton>
+                </ListItemSecondaryAction>
+              )}
             </ListItem>
           ))}
         </List>
