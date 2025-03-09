@@ -3,8 +3,8 @@ import { useState, useEffect } from 'react'
 import { supabase } from '../lib/supabaseClient'
 import { loadGoogleMaps } from './GoogleMapsLoader'
 import { useSearchParams } from 'react-router-dom'
-import { fetchPosts, fetchTrips, fetchFriendships } from '../lib/api'
-import { TravelPost, Trip, TripsDict, Friendship } from '../types'
+import { fetchPosts, fetchTrips, fetchFriendships, fetchProfile } from '../lib/api'
+import { TravelPost, Trip, TripsDict, Friendship, Profile } from '../types'
 import CreatePost from './CreatePost'
 import CreateTrip from './CreateTrip'
 import UpdateProfile from './UpdateProfile'
@@ -21,6 +21,7 @@ interface LoadedData {
   center: { lat: number; lng: number }
   friendships: Friendship[],
   incomingRequests: Friendship[],
+  profile: Profile,
   outgoingRequests: Friendship[]
 }
 
@@ -80,13 +81,14 @@ const Layout = () => {
         console.log('Starting to load dependencies')
         
         // Load remaining dependencies
-        const [google, posts, trips, position, friendshipData] = await Promise.all([
+        const [google, posts, trips, position, friendshipData, profile] = await Promise.all([
           loadGoogleMaps(),
           // Use friendId from URL if present
           fetchPosts(queryFriendId || undefined),
           fetchTrips(queryFriendId || undefined).then(sortTripsDict),
           getCurrentPosition(),
-          fetchFriendships()
+          fetchFriendships(),
+          fetchProfile()
         ])
 
         if (mounted) {
@@ -98,7 +100,8 @@ const Layout = () => {
             center: position,
             friendships: friendshipData.friends,
             incomingRequests: friendshipData.incoming_requests,
-            outgoingRequests: friendshipData.outgoing_requests
+            outgoingRequests: friendshipData.outgoing_requests,
+            profile
           })
           setIsLoading(false)
         }
@@ -350,6 +353,7 @@ const Layout = () => {
       <UpdateProfile 
         open={profileOpen}
         onClose={() => setProfileOpen(false)} 
+        profile={loadedData.profile}
       />
     </Box>
   )

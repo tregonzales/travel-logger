@@ -1,10 +1,11 @@
 import { useState } from 'react'
 import { Dialog, DialogTitle, DialogContent, TextField, DialogActions, Button } from '@mui/material'
 import { updateProfile } from '../lib/api'
-
+import { Profile } from '../types'
 interface UpdateProfileProps {
   open: boolean
   onClose: () => void
+  profile: Profile
 }
 
 /**
@@ -39,15 +40,19 @@ interface UpdateProfileProps {
  *   2. During loading state
  */
 
-const UpdateProfile = ({ open, onClose }: UpdateProfileProps) => {
+const UpdateProfile = ({ open, onClose, profile }: UpdateProfileProps) => {
   const [username, setUsername] = useState('')
+  const [currentUsername, setCurrentUsername] = useState(profile.username)
+
   const [loading, setLoading] = useState(false)
+  const [errorMessage, setErrorMessage] = useState('')
 
   const isUsernameTooLong = username.length > 25
   
   const handleSubmit = async () => {
     if (!username || isUsernameTooLong) return
     setLoading(true)
+    setErrorMessage('')
 
     try {
       await updateProfile({
@@ -55,8 +60,10 @@ const UpdateProfile = ({ open, onClose }: UpdateProfileProps) => {
         avatar_url: undefined
       })
       onClose()
+      setCurrentUsername(username)
     } catch (error) {
       console.error('Error updating profile:', error)
+      setErrorMessage(error instanceof Error ? error.message : 'Failed to update username')
     } finally {
       setLoading(false)
     }
@@ -86,11 +93,18 @@ const UpdateProfile = ({ open, onClose }: UpdateProfileProps) => {
           label="Username"
           fullWidth
           value={username}
-          onChange={(e) => setUsername(e.target.value)}
-          error={isUsernameTooLong}
-          helperText={isUsernameTooLong ? 'Username must be 25 characters or less' : ' '}
+          placeholder={currentUsername}
+          onChange={(e) => {
+            setUsername(e.target.value)
+            setErrorMessage('') // Clear error when user types
+          }}
+          error={isUsernameTooLong || !!errorMessage}
+          helperText={
+            errorMessage || 
+            (isUsernameTooLong ? 'Username must be 25 characters or less' : ' ')
+          }
           inputProps={{
-            maxLength: 50 // Allow typing but show error
+            maxLength: 50
           }}
         />
       </DialogContent>

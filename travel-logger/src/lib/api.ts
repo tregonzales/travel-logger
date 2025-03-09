@@ -54,6 +54,28 @@ export const updatePost = async (data: Omit<TravelPost, 'user_id'>) => {
   return response.json()
 }
 
+export const fetchProfile = async () => {
+  const { data: { session } } = await supabase.auth.getSession()
+  if (!session) {
+    throw new Error('Not authenticated')
+  }
+
+  const response = await fetch(`${FUNCTION_URL}/manage-profile`, {
+    method: 'GET',
+    headers: { 
+      'Content-Type': 'application/json',
+      'Authorization': `Bearer ${session.access_token}`
+    },
+  })
+
+  if (!response.ok) {
+    const error = await response.json()
+    throw new Error(`Failed to update profile: ${error.details || error.error}`)
+  }
+
+  return response.json()
+}
+
 export const updateProfile = async (data: ProfileData) => {
   const { data: { session } } = await supabase.auth.getSession()
   if (!session) {
@@ -61,7 +83,7 @@ export const updateProfile = async (data: ProfileData) => {
   }
 
   const response = await fetch(`${FUNCTION_URL}/manage-profile`, {
-    method: 'POST',
+    method: 'PATCH',
     headers: { 
       'Content-Type': 'application/json',
       'Authorization': `Bearer ${session.access_token}`
