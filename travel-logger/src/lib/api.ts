@@ -226,7 +226,7 @@ export const fetchFriendships= async () => {
   return response.json()
 }
 
-export const respondToFriendshipRequest = async (data: FriendshipRequest) => {
+export const respondToFriendshipRequest = async (data: {friendship_id: string, response: 'accept' | 'reject'}) => {
   const { data: { session } } = await supabase.auth.getSession()
   if (!session) {
     throw new Error('Not authenticated')
@@ -246,5 +246,7 @@ export const respondToFriendshipRequest = async (data: FriendshipRequest) => {
     throw new Error(`Failed to respond to friendship request: ${error.details || error.error}`)
   }
 
-  return response.json()  
+  const result = await response.json()
+  console.log('respondToFriendshipRequest result', result)
+  return result
 }

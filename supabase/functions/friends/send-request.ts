@@ -43,6 +43,8 @@ export async function handleSendRequest(req: Request, supabase, user) {
       .from('friendships')
       .select('*')
       .or(`and(requester_id.eq.${user.id},receiver_id.eq.${receiver_id}),and(requester_id.eq.${receiver_id},receiver_id.eq.${user.id})`)
+
+    console.log('existingFriendships', existingFriendships)
     
       // handle db error once constraint is added for requester and receiver are there
     if (existingError) {

@@ -35,7 +35,9 @@ export async function handleRespondToRequest(req: Request, supabase, user) {
     if (fetchError || !friendship) {
       throw new Error('Friend request not found or you are not authorized to respond to it')
     }
-    
+
+    console.log('friendship', friendship)
+
     // Update the friendship status based on the response
     const newStatus = response === 'accept' ? 'accepted' : 'rejected'
     
@@ -57,6 +59,8 @@ export async function handleRespondToRequest(req: Request, supabase, user) {
     const result = {
       ...updatedFriendship,
     }
+
+    console.log('new friend result', result)
     
     return new Response(JSON.stringify(result), {
       headers: { ...corsHeaders, 'Content-Type': 'application/json' }

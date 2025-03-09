@@ -170,6 +170,33 @@ const Layout = () => {
     setCreatePostOpen(true)
   }
 
+  const handleFriendshipUpdate = (newFriendship: Friendship) => {
+    console.log('handleFriendshipUpdate in layout', newFriendship)
+    setLoadedData(current => {
+      if (!current) return null
+      return {
+        ...current,
+        // Add to friendships list
+        friendships: newFriendship.status === 'accepted' ? [...current.friendships, newFriendship] : current.friendships,
+        // Remove from incoming requests regardless of status since if its accepted, it will be added to friendships. if rejected, we just remove and thats it.
+        incomingRequests: current.incomingRequests.filter(
+          request => request.id !== newFriendship.id
+        )
+      }
+    })
+  }
+
+  const handleNewRequest = (newRequest: Friendship) => {
+    console.log('handleNewRequest in layout', newRequest)
+    setLoadedData(current => {
+      if (!current) return null
+      return {
+        ...current,
+        outgoingRequests: [...current.outgoingRequests, newRequest]
+      }
+    })
+  }
+
   if (!loadedData) return null
 
   return (
@@ -210,6 +237,8 @@ const Layout = () => {
           outgoingRequests={loadedData.outgoingRequests}
           onTripSelect={setSelectedTripId}
           handleLogout={handleLogout}
+          onFriendshipUpdate={handleFriendshipUpdate}
+          onNewRequest={handleNewRequest}
         />
       )}
 

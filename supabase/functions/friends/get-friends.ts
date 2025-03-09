@@ -6,15 +6,36 @@ import { FriendshipResponse } from '../_shared/types.ts'
  */
 export async function handleGetFriends(req: Request, supabase, user) {
   try {
-    const { data: friendships, error } = await supabase
+    // First get all friendships
+    const { data: friendships, error: friendshipsError } = await supabase
       .from('friendships')
-      .select(`*`)
+      .select('*')
       .or(`requester_id.eq.${user.id},receiver_id.eq.${user.id}`)
-      .order('requested_at', { ascending: false })
+      .order('created_at', { ascending: false })
 
-    if (error) {
-      throw new Error(error.message)
+    if (friendshipsError) {
+      throw new Error(friendshipsError.message)
     }
+
+    // Get the list of user IDs we need usernames for (excluding our own ID)
+    const otherUserIds = friendships.map(friendship => 
+      friendship.requester_id === user.id ? friendship.receiver_id : friendship.requester_id
+    )
+
+    // Get usernames for all these users in one query
+    const { data: profiles, error: profilesError } = await supabase
+      .from('profiles')
+      .select('id, username')
+      .in('id', otherUserIds)
+
+    if (profilesError) {
+      throw new Error(profilesError.message)
+    }
+
+    // Create a map of user IDs to usernames for easy lookup
+    const usernameMap = Object.fromEntries(
+      profiles.map(profile => [profile.id, profile.username])
+    )
     
     // Process the results to categorize friendships
     const result = {
@@ -24,25 +45,21 @@ export async function handleGetFriends(req: Request, supabase, user) {
     }
     
     friendships.forEach(friendship => {
-      // Determine if the user is the requester or addressee
-      const isRequester = friendship.requester_id === user
-
-      //get the other user's username, if there is no username just use the user id
-      let otherUsername = isRequester ? supabase.from('profiles').select('username').eq('id', friendship.receiver_id).single() 
-      : supabase.from('profiles').select('username').eq('id', friendship.requester_id).single()
-
-      if (otherUsername === null) {
-        otherUsername = isRequester ? friendship.receiver_id : friendship.requester_id
+      const isRequester = friendship.requester_id === user.id
+      const otherUserId = isRequester ? friendship.receiver_id : friendship.requester_id
+      
+      const enrichedFriendship = {
+        ...friendship,
+        other_username: usernameMap[otherUserId] || otherUserId
       }
 
-      // Categorize based on status and direction
       if (friendship.status === 'accepted') {
-        result.friends.push({...friendship, other_username: otherUsername})
+        result.friends.push(enrichedFriendship)
       } else if (friendship.status === 'pending') {
         if (isRequester) {
-          result.outgoing_requests.push({...friendship, other_username: otherUsername})
+          result.outgoing_requests.push(enrichedFriendship)
         } else {
-          result.incoming_requests.push({...friendship, other_username: otherUsername})
+          result.incoming_requests.push(enrichedFriendship)
         }
       }
       //ignore rejected friendships

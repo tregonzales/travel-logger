@@ -10,7 +10,6 @@ import {
   ListItem,
   ListItemIcon,
   ListItemText,
-  Typography
 } from '@mui/material'
 import {
   MapIcon,
@@ -21,6 +20,7 @@ import {
   ArrowRightStartOnRectangleIcon as LogoutIcon
 } from '@heroicons/react/24/outline'
 import dayjs from 'dayjs'
+import FriendsDrawer from './FriendsDrawer'
 
 interface BottomNavProps {
   onCreatePost: () => void
@@ -32,9 +32,23 @@ interface BottomNavProps {
   outgoingRequests: Friendship[]
   onTripSelect: (tripId: string) => void
   handleLogout: () => void
+  onFriendshipUpdate: (newFriendship: Friendship) => void
+  onNewRequest: (newRequest: Friendship) => void
 }
 
-const BottomNav = ({ onCreatePost, onCreateTrip, onProfile, trips, onTripSelect, handleLogout }: BottomNavProps) => {
+const BottomNav = ({ 
+  onCreatePost, 
+  onCreateTrip, 
+  onProfile, 
+  trips, 
+  friendships,
+  incomingRequests,
+  outgoingRequests,
+  onTripSelect, 
+  handleLogout,
+  onFriendshipUpdate,
+  onNewRequest
+}: BottomNavProps) => {
   const [createMenuOpen, setCreateMenuOpen] = useState(false)
   const [tripsDrawerOpen, setTripsDrawerOpen] = useState(false)
   const [friendsDrawerOpen, setFriendsDrawerOpen] = useState(false)
@@ -220,34 +234,15 @@ const BottomNav = ({ onCreatePost, onCreateTrip, onProfile, trips, onTripSelect,
         </List>
       </Drawer>
 
-      {/* Friends Coming Soon Drawer */}
-      <Drawer
-        anchor="bottom"
+      <FriendsDrawer 
         open={friendsDrawerOpen}
         onClose={() => setFriendsDrawerOpen(false)}
-        PaperProps={{
-          sx: { 
-            width: '100%',
-            height: '70vh',
-            borderTopLeftRadius: 16,
-            borderTopRightRadius: 16
-          }
-        }}
-      >
-        <Box sx={{ 
-          p: 4, 
-          textAlign: 'center',
-          pb: 'env(safe-area-inset-bottom)'
-        }}>
-          <UserGroupIcon width={48} height={48} style={{ marginBottom: 16 }} />
-          <Typography variant="h6" gutterBottom>
-            Friends Feature Coming Soon!
-          </Typography>
-          <Typography color="text.secondary">
-            Share your travels with friends and see where they've been.
-          </Typography>
-        </Box>
-      </Drawer>
+        friendships={friendships}
+        incomingRequests={incomingRequests}
+        outgoingRequests={outgoingRequests}
+        onFriendshipUpdate={onFriendshipUpdate}
+        onNewRequest={onNewRequest}
+      />
 
       {/* Profile Options Drawer */}
       <Drawer
