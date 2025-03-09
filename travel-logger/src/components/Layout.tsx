@@ -1,9 +1,10 @@
-import { Box, Typography } from '@mui/material'
+import { Box, Typography, Button } from '@mui/material'
 import { useState, useEffect } from 'react'
 import { supabase } from '../lib/supabaseClient'
 import { loadGoogleMaps } from './GoogleMapsLoader'
-import { fetchPosts, fetchTrips } from '../lib/api'
-import { TravelPost, Trip, TripsDict } from '../types'
+import { useSearchParams } from 'react-router-dom'
+import { fetchPosts, fetchTrips, fetchFriendships } from '../lib/api'
+import { TravelPost, Trip, TripsDict, Friendship } from '../types'
 import CreatePost from './CreatePost'
 import CreateTrip from './CreateTrip'
 import UpdateProfile from './UpdateProfile'
@@ -12,13 +13,15 @@ import BottomNav from './BottomNav'
 import dayjs from 'dayjs'
 import { getCurrentPosition } from '../lib/geolocation'
 import LoadingScreen from './LoadingScreen'
-// import MapGL from './MapGL'
 
 interface LoadedData {
   google: any
   posts: TravelPost[]
   trips: TripsDict
   center: { lat: number; lng: number }
+  friendships: Friendship[],
+  incomingRequests: Friendship[],
+  outgoingRequests: Friendship[]
 }
 
 /**
@@ -52,6 +55,12 @@ const Layout = () => {
   const [mapInitialized, setMapInitialized] = useState(false)
   const [selectedTripId, setSelectedTripId] = useState<string | null>(null)
   const [postToEdit, setPostToEdit] = useState<TravelPost | null>(null)
+  const [searchParams, setSearchParams] = useSearchParams()
+
+  //if the url has a friendId param, we open the friends drawer
+  const queryFriendId = searchParams.get('friendId')
+
+  //sort the trips by start date
   const sortTripsDict = (unsortedTrips: TripsDict): TripsDict => {
     const trips: TripsDict = {}
     Object.values(unsortedTrips)
@@ -64,18 +73,20 @@ const Layout = () => {
 
   // Load everything once on mount
   useEffect(() => {
-    let mounted = true  // Track if component is mounted
+    let mounted = true
 
     const loadEverything = async () => {
       try {
         console.log('Starting to load dependencies')
         
         // Load remaining dependencies
-        const [google, posts, trips, position] = await Promise.all([
+        const [google, posts, trips, position, friendshipData] = await Promise.all([
           loadGoogleMaps(),
-          fetchPosts(),
-          fetchTrips().then(sortTripsDict),
-          getCurrentPosition()
+          // Use friendId from URL if present
+          fetchPosts(queryFriendId || undefined),
+          fetchTrips(queryFriendId || undefined).then(sortTripsDict),
+          getCurrentPosition(),
+          fetchFriendships()
         ])
 
         if (mounted) {
@@ -84,7 +95,10 @@ const Layout = () => {
             google,
             posts,
             trips,
-            center: position
+            center: position,
+            friendships: friendshipData.friends,
+            incomingRequests: friendshipData.incoming_requests,
+            outgoingRequests: friendshipData.outgoing_requests
           })
           setIsLoading(false)
         }
@@ -99,11 +113,49 @@ const Layout = () => {
 
     loadEverything()
 
-    // Cleanup function
     return () => {
       mounted = false
     }
-  }, []) // Empty deps array - only run once on mount
+  }, []) // Keep empty deps array for initial load
+
+  // Add this effect after initial load effect
+  useEffect(() => {
+    // Skip if initial data hasn't loaded yet
+    if (!loadedData) return
+    
+    const updateMapData = async () => {
+      try {
+        if (queryFriendId) {
+          const [posts, trips] = await Promise.all([
+            fetchPosts(queryFriendId),
+            fetchTrips(queryFriendId).then(sortTripsDict)
+          ])
+          
+          setLoadedData(current => ({
+            ...current!,
+            posts,
+            trips
+          }))
+        } else {
+          // Load user's own data when no friendId
+          const [posts, trips] = await Promise.all([
+            fetchPosts(),
+            fetchTrips().then(sortTripsDict)
+          ])
+          
+          setLoadedData(current => ({
+            ...current!,
+            posts,
+            trips
+          }))
+        }
+      } catch (error) {
+        console.error('Error updating map data:', error)
+      }
+    }
+
+    updateMapData()
+  }, [queryFriendId]) // Run when friendId changes and after initial load
 
   if (isLoading) {
     return <LoadingScreen />
@@ -162,6 +214,43 @@ const Layout = () => {
     setCreatePostOpen(true)
   }
 
+  const handleFriendshipUpdate = (newFriendship: Friendship) => {
+    console.log('handleFriendshipUpdate in layout', newFriendship)
+    setLoadedData(current => {
+      if (!current) return null
+      return {
+        ...current,
+        // Add to friendships list
+        friendships: newFriendship.status === 'accepted' ? [...current.friendships, newFriendship] : current.friendships,
+        // Remove from incoming requests regardless of status since if its accepted, it will be added to friendships. if rejected, we just remove and thats it.
+        incomingRequests: current.incomingRequests.filter(
+          request => request.id !== newFriendship.id
+        )
+      }
+    })
+  }
+
+  const handleNewRequest = (newRequest: Friendship) => {
+    console.log('handleNewRequest in layout', newRequest)
+    setLoadedData(current => {
+      if (!current) return null
+      return {
+        ...current,
+        outgoingRequests: [...current.outgoingRequests, newRequest]
+      }
+    })
+  }
+
+  // First, add a helper function to get friend's username
+  const getFriendUsername = (friendId: string, friendships: Friendship[]): string | undefined => {
+    const friendship = friendships.find(f => 
+      (f.requester_id === friendId || f.receiver_id === friendId)
+    )
+
+    const friendUsername = friendship?.other_username ? friendship.other_username : 'No username'
+    return friendUsername
+  }
+
   if (!loadedData) return null
 
   return (
@@ -171,22 +260,47 @@ const Layout = () => {
       position: 'relative',  // Create stacking context
       overflow: 'hidden'     // Prevent scrolling
     }}>
-      {/* Map container takes full space */}
+      {/* Friend View Banner */}
+      {queryFriendId && loadedData && (
+        <Box
+          sx={{
+            position: 'absolute',
+            top: 0,
+            left: 0,
+            right: 0,
+            zIndex: 1000,
+            backgroundColor: 'primary.main',
+            color: 'white',
+            py: 1,
+            px: 2,
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            boxShadow: 1
+          }}
+        >
+          <Typography variant="subtitle1">
+            Viewing {getFriendUsername(queryFriendId, loadedData.friendships)}'s World
+          </Typography>
+          <Button 
+            variant="text" 
+            color="inherit" 
+            size="small"
+            onClick={() => setSearchParams({})}
+          >
+            Back to My World
+          </Button>
+        </Box>
+      )}
+
+      {/* Adjust Map container to account for banner */}
       <Box sx={{ 
         position: 'absolute',
-        top: 0,
+        top: queryFriendId ? '5vh' : 0, // Add top margin when banner is shown
         left: 0,
         right: 0,
         bottom: 0
       }}>
-        {/* <MapGL 
-          google={loadedData.google}
-          posts={loadedData.posts}
-          trips={loadedData.trips}
-          center={loadedData.center}
-          selectedTripId={selectedTripId}
-          onInitialized={handleMapInitialized}
-        /> */}
         <Map 
           google={loadedData.google}
           posts={loadedData.posts}
@@ -205,8 +319,13 @@ const Layout = () => {
           onCreateTrip={() => setCreateTripOpen(true)}
           onProfile={() => setProfileOpen(true)}
           trips={loadedData.trips}
+          friendships={loadedData.friendships}
+          incomingRequests={loadedData.incomingRequests}
+          outgoingRequests={loadedData.outgoingRequests}
           onTripSelect={setSelectedTripId}
           handleLogout={handleLogout}
+          onFriendshipUpdate={handleFriendshipUpdate}
+          onNewRequest={handleNewRequest}
         />
       )}
 

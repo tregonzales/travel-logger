@@ -27,3 +27,23 @@ export interface Trip {
 
 // the trips dict is a dictionary of trips, where the key is the trip id and the value is the trip object
 export type TripsDict = Record<string, Trip> 
+
+export interface Friendship {
+  id: string
+  requester_id: string
+  receiver_id: string
+  other_username: string
+  status: string
+  requested_at: string
+  updated_at: string
+}
+
+export interface FriendshipResponse {
+  friends: Friendship[]
+  incoming_requests: Friendship[]
+  outgoing_requests: Friendship[]
+}
+
+export interface FriendshipRequest {
+  receiver_username: string
+}

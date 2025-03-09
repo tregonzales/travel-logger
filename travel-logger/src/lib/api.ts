@@ -1,5 +1,5 @@
 import { supabase } from './supabaseClient'
-import { TravelPost, Trip, TripsDict } from '../types'
+import { TravelPost, Trip, TripsDict, FriendshipRequest } from '../types'
 
 interface ProfileData {
   username: string
@@ -77,7 +77,9 @@ export const updateProfile = async (data: ProfileData) => {
   return response.json()
 }
 
-export const fetchPosts = async () => {
+export const fetchPosts = async (friendId?: string) => {
+
+  const queryParams = friendId ? `?friendId=${friendId}` : ''
   const { data: { session } } = await supabase.auth.getSession()
   if (!session) {
     throw new Error('Not authenticated')
@@ -85,7 +87,7 @@ export const fetchPosts = async () => {
 
   // Log request details
   console.log('Fetching posts:', {
-    url: `${FUNCTION_URL}/posts`,
+    url: `${FUNCTION_URL}/posts${queryParams}`,
     token: session.access_token?.slice(0, 10) + '...',
     origin: {
       current: window.location.origin,
@@ -94,7 +96,7 @@ export const fetchPosts = async () => {
     }
   })
 
-  const response = await fetch(`${FUNCTION_URL}/posts`, {
+  const response = await fetch(`${FUNCTION_URL}/posts${queryParams}`, {
     headers: { 
       'Content-Type': 'application/json',
       'Authorization': `Bearer ${session.access_token}`
@@ -147,13 +149,14 @@ export const createTrip = async (data: Omit<Trip, 'id' | 'user_id'>) => {
   return response.json()
 }
 
-export const fetchTrips = async () => {
+export const fetchTrips = async (friendId?: string) => {
+  const queryParams = friendId ? `?friendId=${friendId}` : ''
   const { data: { session } } = await supabase.auth.getSession()
   if (!session) {
     throw new Error('Not authenticated')
   }
 
-  const response = await fetch(`${FUNCTION_URL}/trips`, {
+  const response = await fetch(`${FUNCTION_URL}/trips${queryParams}`, {
     headers: { 
       'Content-Type': 'application/json',
       'Authorization': `Bearer ${session.access_token}`
@@ -181,3 +184,72 @@ export const fetchTrips = async () => {
   
   return tripsDict
 } 
+
+export const sendFriendshipRequest = async (data: FriendshipRequest) => {
+  const { data: { session } } = await supabase.auth.getSession()
+  if (!session) {
+    throw new Error('Not authenticated')
+  }
+
+  const response = await fetch(`${FUNCTION_URL}/friends/send-request`, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      'Authorization': `Bearer ${session.access_token}`
+    },
+    body: JSON.stringify(data)
+  })
+
+  if (!response.ok) {
+    const error = await response.json()
+    throw new Error(`Failed to send friendship request: ${error.details || error.error}`)
+  }
+
+  return response.json()
+}
+
+export const fetchFriendships= async () => {
+  const { data: { session } } = await supabase.auth.getSession()
+  if (!session) {
+    throw new Error('Not authenticated')
+  }
+
+  const response = await fetch(`${FUNCTION_URL}/friends/get-friends`, {
+    headers: {
+      'Content-Type': 'application/json',
+      'Authorization': `Bearer ${session.access_token}`
+    }
+  })
+
+  if (!response.ok) {
+    const error = await response.json()
+    throw new Error(`Failed to fetch friendships: ${error.details || error.error}`)
+  }
+
+  return response.json()
+}
+
+export const respondToFriendshipRequest = async (data: {friendship_id: string, response: 'accept' | 'reject'}) => {
+  const { data: { session } } = await supabase.auth.getSession()
+  if (!session) {
+    throw new Error('Not authenticated')
+  }
+
+  const response = await fetch(`${FUNCTION_URL}/friends/respond-to-request`, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      'Authorization': `Bearer ${session.access_token}`
+    },
+    body: JSON.stringify(data)
+  })
+
+  if (!response.ok) {
+    const error = await response.json()
+    throw new Error(`Failed to respond to friendship request: ${error.details || error.error}`)
+  }
+
+  const result = await response.json()
+  console.log('respondToFriendshipRequest result', result)
+  return result
+}

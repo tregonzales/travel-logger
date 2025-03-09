@@ -1,6 +1,6 @@
 import { useState } from 'react'
-import { useLocation, useNavigate } from 'react-router-dom'
-import { TripsDict } from '../types'
+import { useLocation, useNavigate, useSearchParams } from 'react-router-dom'
+import { TripsDict, Friendship } from '../types'
 import { 
   Box, 
   BottomNavigation, 
@@ -10,7 +10,6 @@ import {
   ListItem,
   ListItemIcon,
   ListItemText,
-  Typography
 } from '@mui/material'
 import {
   MapIcon,
@@ -21,17 +20,35 @@ import {
   ArrowRightStartOnRectangleIcon as LogoutIcon
 } from '@heroicons/react/24/outline'
 import dayjs from 'dayjs'
+import FriendsDrawer from './FriendsDrawer'
 
 interface BottomNavProps {
   onCreatePost: () => void
   onCreateTrip: () => void
   onProfile: () => void
   trips: TripsDict
+  friendships: Friendship[]
+  incomingRequests: Friendship[]
+  outgoingRequests: Friendship[]
   onTripSelect: (tripId: string) => void
   handleLogout: () => void
+  onFriendshipUpdate: (newFriendship: Friendship) => void
+  onNewRequest: (newRequest: Friendship) => void
 }
 
-const BottomNav = ({ onCreatePost, onCreateTrip, onProfile, trips, onTripSelect, handleLogout }: BottomNavProps) => {
+const BottomNav = ({ 
+  onCreatePost, 
+  onCreateTrip, 
+  onProfile, 
+  trips, 
+  friendships,
+  incomingRequests,
+  outgoingRequests,
+  onTripSelect, 
+  handleLogout,
+  onFriendshipUpdate,
+  onNewRequest
+}: BottomNavProps) => {
   const [createMenuOpen, setCreateMenuOpen] = useState(false)
   const [tripsDrawerOpen, setTripsDrawerOpen] = useState(false)
   const [friendsDrawerOpen, setFriendsDrawerOpen] = useState(false)
@@ -39,6 +56,8 @@ const BottomNav = ({ onCreatePost, onCreateTrip, onProfile, trips, onTripSelect,
   const [isCreateActive, setIsCreateActive] = useState(false)
   const location = useLocation()
   const navigate = useNavigate()
+  const [searchParams, setSearchParams] = useSearchParams()
+  const friendId = searchParams.get('friendId')
 
   const handleCreateClick = () => {
     setIsCreateActive(true)
@@ -89,7 +108,10 @@ const BottomNav = ({ onCreatePost, onCreateTrip, onProfile, trips, onTripSelect,
           <BottomNavigationAction
             label="Map"
             value="/map"
-            onClick={() => navigate('/map')}
+            onClick={() => {
+              navigate('/map')
+              setSearchParams({})
+            }}
             icon={<Box component={MapIcon} sx={{ width: 24, height: 24 }} />}
           />
           <BottomNavigationAction
@@ -98,10 +120,12 @@ const BottomNav = ({ onCreatePost, onCreateTrip, onProfile, trips, onTripSelect,
             onClick={() => setTripsDrawerOpen(true)}
             icon={<Box component={ListBulletIcon} sx={{ width: 24, height: 24 }} />}
           />
-          <BottomNavigationAction
+          {!friendId && (
+            <BottomNavigationAction
             label="Create"
             icon={<Box component={PlusCircleIcon} sx={{ width: 24, height: 24 }} />}
             onClick={handleCreateClick}
+            disabled={!!friendId}
             sx={{ 
               '& .MuiBottomNavigationAction-label': { 
                 color: 'primary.main' 
@@ -110,6 +134,7 @@ const BottomNav = ({ onCreatePost, onCreateTrip, onProfile, trips, onTripSelect,
               transition: 'background-color 0.2s'
             }}
           />
+          )}
           <BottomNavigationAction
             label="Friends"
             value="/friends"
@@ -217,34 +242,15 @@ const BottomNav = ({ onCreatePost, onCreateTrip, onProfile, trips, onTripSelect,
         </List>
       </Drawer>
 
-      {/* Friends Coming Soon Drawer */}
-      <Drawer
-        anchor="bottom"
+      <FriendsDrawer 
         open={friendsDrawerOpen}
         onClose={() => setFriendsDrawerOpen(false)}
-        PaperProps={{
-          sx: { 
-            width: '100%',
-            height: '70vh',
-            borderTopLeftRadius: 16,
-            borderTopRightRadius: 16
-          }
-        }}
-      >
-        <Box sx={{ 
-          p: 4, 
-          textAlign: 'center',
-          pb: 'env(safe-area-inset-bottom)'
-        }}>
-          <UserGroupIcon width={48} height={48} style={{ marginBottom: 16 }} />
-          <Typography variant="h6" gutterBottom>
-            Friends Feature Coming Soon!
-          </Typography>
-          <Typography color="text.secondary">
-            Share your travels with friends and see where they've been.
-          </Typography>
-        </Box>
-      </Drawer>
+        friendships={friendships}
+        incomingRequests={incomingRequests}
+        outgoingRequests={outgoingRequests}
+        onFriendshipUpdate={onFriendshipUpdate}
+        onNewRequest={onNewRequest}
+      />
 
       {/* Profile Options Drawer */}
       <Drawer

@@ -5,7 +5,7 @@ import dayjs from 'dayjs'
 import { supabase } from '../lib/supabaseClient'
 import { TravelPost, TripsDict } from '../types'
 import { useSwipeable } from 'react-swipeable'
-
+import { useSearchParams } from 'react-router-dom'
 interface PostDetailsProps {
   open: boolean
   onClose: () => void
@@ -19,6 +19,9 @@ const PostDetails = ({ open, onClose, post, trips, onEdit }: PostDetailsProps) =
   const [currentImage, setCurrentImage] = useState(0)
   const [currentImageUrl, setCurrentImageUrl] = useState<string>('')
   const [images, setImages] = useState<string[]>([])
+  const [searchParams] = useSearchParams()
+  const friendId = searchParams.get('friendId')
+
 
   useEffect(() => {
     if (post) {
@@ -80,9 +83,11 @@ const PostDetails = ({ open, onClose, post, trips, onEdit }: PostDetailsProps) =
       <DialogTitle sx={{ m: 0, p: 2, display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
         <div style={{ fontSize: '1.25rem', fontWeight: 500 }}>{post.title}</div>
         <Box sx={{ display: 'flex', gap: 1 }}>
-          <IconButton onClick={() => onEdit(post)} size="small">
-            <EditIcon />
-          </IconButton>
+          {!friendId && (
+            <IconButton onClick={() => onEdit(post)} size="small">
+              <EditIcon />
+            </IconButton>
+          )}
           <IconButton onClick={onClose} size="small">
             <CloseIcon />
           </IconButton>
