@@ -104,6 +104,7 @@ const Map = ({ google, posts, trips, center, selectedTripId, onInitialized, onEd
       tilt: 15,
       tiltInteractionEnabled: false,
       headingInteractionEnabled: false,
+      clickableIcons: false,
       disableDefaultUI: true,
       zoomControl: true,
       zoomControlOptions: {
