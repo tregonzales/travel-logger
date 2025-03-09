@@ -77,8 +77,7 @@ export async function handleSendRequest(req: Request, supabase, user) {
           .update({
             requester_id: user.id,
             receiver_id: receiver_id,
-            status: 'pending',
-            updated_at: new Date().toISOString()
+            status: 'pending'
           })
           .eq('id', friendship.id)
           .select()
