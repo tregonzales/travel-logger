@@ -44,8 +44,7 @@ export async function handleRespondToRequest(req: Request, supabase, user) {
     const { data: updatedFriendship, error: updateError } = await supabase
       .from('friendships')
       .update({ 
-        status: newStatus,
-        updated_at: new Date().toISOString()
+        status: newStatus
       })
       .eq('id', friendship_id)
       .select()
