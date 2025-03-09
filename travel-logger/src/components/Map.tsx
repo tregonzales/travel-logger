@@ -107,10 +107,7 @@ const Map = ({ google, posts, trips, center, selectedTripId, onInitialized, onEd
       headingInteractionEnabled: false,
       clickableIcons: false,
       disableDefaultUI: true,
-      zoomControl: true,
-      zoomControlOptions: {
-        position: google.maps.ControlPosition.RIGHT_CENTER  // Move zoom to right center
-      },
+      zoomControl: false,
       streetViewControl: false,
       restriction: {                 // Prevent grey areas
         latLngBounds: {
