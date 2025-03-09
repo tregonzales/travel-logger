@@ -111,4 +111,14 @@
   -webkit-text-stroke-color: rgba(0,0,0,0) !important;
   -webkit-text-fill-color: currentColor !important;  /* Use original text color */
   background: none !important;
+}
+
+/* Add this specific rule for Google Maps markers */
+.map-container .gm-style .gm-style-iw,
+.map-container .gm-style .advanced-marker {
+  font-family: "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", "Android Emoji", "Segoe UI Symbol", sans-serif !important;
+  text-rendering: auto !important;
+  -webkit-font-smoothing: auto !important;
+  font-feature-settings: normal !important;
+  font-synthesis: style !important;
 } 

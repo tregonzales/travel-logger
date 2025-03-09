@@ -35,6 +35,7 @@ const createMarkers = async (
     
     const pin = new PinElement({
       glyph: trip?.marker || "📍",
+      glyphColor: "#000000", //for contrast?
       title: post.title,
       background: trip?.color || "#FF4444",
       borderColor: trip?.color || "#FF4444"
