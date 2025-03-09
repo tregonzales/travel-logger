@@ -176,17 +176,14 @@ const Layout = () => {
     await supabase.auth.signOut()
   }
 
-  const handleCreateSuccess = (newPost: TravelPost) => {
-    
-    //if the new post is an update, we just remove the old version from the posts array
+  const handlePostUpdateSuccess = (newPost: TravelPost, isDelete?: boolean) => {
     setLoadedData(current => {
       if (!current) return null
       return {
         ...current,
-        posts: [
-          ...current.posts.filter(post => post.id !== newPost.id),
-          newPost
-        ]
+        posts: isDelete 
+          ? current.posts.filter(post => post.id !== newPost.id)  // Remove the post if it's a deletion
+          : [...current.posts.filter(post => post.id !== newPost.id), newPost]  // Update or add the post
       }
     })
     setCreatePostOpen(false)
@@ -339,7 +336,7 @@ const Layout = () => {
           setCreatePostOpen(false)
           setPostToEdit(null)
         }} 
-        onSuccess={handleCreateSuccess}
+        onSuccess={handlePostUpdateSuccess}
         google={loadedData.google}
         center={loadedData.center}
         trips={loadedData.trips}

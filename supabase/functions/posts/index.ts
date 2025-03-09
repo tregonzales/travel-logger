@@ -119,6 +119,26 @@ serve(async (req: Request) => {
       })
     }
 
+    if (req.method === 'DELETE') {
+
+      const reqUrl = new URL(req.url)
+      const postId = reqUrl.searchParams.get('postId')
+      
+      const { error: deleteError } = await supabaseClient
+        .from('travel_posts')
+        .delete()
+        .eq('id', postId)
+
+      if (deleteError) {
+        throw deleteError
+      }
+
+      return new Response(JSON.stringify({ message: 'Post deleted' }), {
+        headers: { ...corsHeaders, 'Content-Type': 'application/json' }
+      })
+    }
+
+
     throw new Error(`Method ${req.method} not allowed`)
 
   } catch (error) {
