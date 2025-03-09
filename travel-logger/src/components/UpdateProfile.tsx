@@ -43,8 +43,10 @@ const UpdateProfile = ({ open, onClose }: UpdateProfileProps) => {
   const [username, setUsername] = useState('')
   const [loading, setLoading] = useState(false)
 
+  const isUsernameTooLong = username.length > 25
+  
   const handleSubmit = async () => {
-    if (!username) return
+    if (!username || isUsernameTooLong) return
     setLoading(true)
 
     try {
@@ -85,6 +87,11 @@ const UpdateProfile = ({ open, onClose }: UpdateProfileProps) => {
           fullWidth
           value={username}
           onChange={(e) => setUsername(e.target.value)}
+          error={isUsernameTooLong}
+          helperText={isUsernameTooLong ? 'Username must be 25 characters or less' : ' '}
+          inputProps={{
+            maxLength: 50 // Allow typing but show error
+          }}
         />
       </DialogContent>
       <DialogActions>
@@ -92,7 +99,7 @@ const UpdateProfile = ({ open, onClose }: UpdateProfileProps) => {
         <Button 
           onClick={handleSubmit} 
           variant="contained" 
-          disabled={loading || !username}
+          disabled={loading || !username || isUsernameTooLong}
         >
           Update
         </Button>
