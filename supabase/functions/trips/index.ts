@@ -92,6 +92,51 @@ serve(async (req: Request) => {
       })
     }
 
+    // Handle DELETE request - delete trip
+    if (req.method === 'DELETE') {
+      const reqUrl = new URL(req.url)
+      const tripId = reqUrl.searchParams.get('tripId')
+
+      if (!tripId) {
+        throw new Error('Trip ID is required')
+      }
+
+      const { data: trip, error: deleteError } = await supabaseClient
+        .from('trips')
+        .delete()
+        .eq('id', tripId)
+        .eq('user_id', user.id) // Ensure user owns the trip
+        .select()
+
+      if (deleteError) {
+        throw deleteError
+      }
+
+      return new Response(JSON.stringify(trip), {
+        headers: { ...corsHeaders, 'Content-Type': 'application/json' }
+      })
+    }
+
+    // Handle PATCH request - update trip
+    if (req.method === 'PATCH') {
+      const tripData: TripData & { id: string } = await req.json()
+      const { id, ...updateData } = tripData
+
+      const { data: trip, error: updateError } = await supabaseClient
+        .from('trips')
+        .update(updateData)
+        .eq('id', id)
+        .select()
+
+      if (updateError) {
+        throw updateError
+      }
+
+      return new Response(JSON.stringify(trip), {
+        headers: { ...corsHeaders, 'Content-Type': 'application/json' }
+      })
+    }
+
     throw new Error(`Method ${req.method} not allowed`)
 
   } catch (error) {
