@@ -47,3 +47,8 @@ export interface FriendshipResponse {
 export interface FriendshipRequest {
   receiver_username: string
 }
+
+export interface Profile {
+  username: string
+  avatar_url?: string
+}

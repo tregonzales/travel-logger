@@ -46,7 +46,27 @@ serve(async (req: Request) => {
         headers: { ...corsHeaders, 'Content-Type': 'application/json' }
       })
     }
-    if (req.method === 'POST') {
+
+    if (req.method === 'GET') {
+      const { data: profile, error: profileError } = await supabaseClient
+        .from('profiles')
+        .select('username, avatar_url')
+        .eq('id', user.id)
+        .single()
+
+      if (profileError) {
+        return new Response(JSON.stringify({ error: profileError.message }), {
+          status: 500,
+          headers: { ...corsHeaders, 'Content-Type': 'application/json' }
+        })
+      }
+
+      return new Response(JSON.stringify(profile), {
+        headers: { ...corsHeaders, 'Content-Type': 'application/json' }
+      })
+    }
+
+    if (req.method === 'PATCH') {
       const profileData: ProfileData = await req.json()
 
       const { data: profile, error: updateError } = await supabaseClient
@@ -58,6 +78,12 @@ serve(async (req: Request) => {
         .select()
 
       if (updateError) {
+        if (updateError.code === '23505' && updateError.message.includes('username')) {
+          return new Response(JSON.stringify({ error: 'Username already taken' }), {
+            status: 409,
+            headers: { ...corsHeaders, 'Content-Type': 'application/json' }
+          })
+        }
         return new Response(JSON.stringify({ error: updateError.message }), {
           status: 500,
           headers: { ...corsHeaders, 'Content-Type': 'application/json' }
