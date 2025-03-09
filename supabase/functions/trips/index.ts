@@ -45,11 +45,19 @@ serve(async (req: Request) => {
 
     // Handle GET request - fetch user's trips
     if (req.method === 'GET') {
-        console.log('Fetching trips for user:', user)
+
+      const reqUrl = new URL(req.url)
+      const friendId = reqUrl.searchParams.get('friendId')
+      console.log('Get friendId', friendId)
+
+      const queryUserId = friendId ? friendId : user.id
+
+      console.log('Get friendId', friendId)
+
       const { data: trips, error: tripsError } = await supabaseClient
         .from('trips')
         .select('*')
-        .eq('user_id', user.id)
+        .eq('user_id', queryUserId)
         .order('created_at', { ascending: false })
 
       if (tripsError) {

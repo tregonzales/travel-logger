@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { useLocation, useNavigate } from 'react-router-dom'
+import { useLocation, useNavigate, useSearchParams } from 'react-router-dom'
 import { TripsDict, Friendship } from '../types'
 import { 
   Box, 
@@ -56,6 +56,8 @@ const BottomNav = ({
   const [isCreateActive, setIsCreateActive] = useState(false)
   const location = useLocation()
   const navigate = useNavigate()
+  const [searchParams, setSearchParams] = useSearchParams()
+  const friendId = searchParams.get('friendId')
 
   const handleCreateClick = () => {
     setIsCreateActive(true)
@@ -106,7 +108,10 @@ const BottomNav = ({
           <BottomNavigationAction
             label="Map"
             value="/map"
-            onClick={() => navigate('/map')}
+            onClick={() => {
+              navigate('/map')
+              setSearchParams({})
+            }}
             icon={<Box component={MapIcon} sx={{ width: 24, height: 24 }} />}
           />
           <BottomNavigationAction
@@ -115,10 +120,12 @@ const BottomNav = ({
             onClick={() => setTripsDrawerOpen(true)}
             icon={<Box component={ListBulletIcon} sx={{ width: 24, height: 24 }} />}
           />
-          <BottomNavigationAction
+          {!friendId && (
+            <BottomNavigationAction
             label="Create"
             icon={<Box component={PlusCircleIcon} sx={{ width: 24, height: 24 }} />}
             onClick={handleCreateClick}
+            disabled={!!friendId}
             sx={{ 
               '& .MuiBottomNavigationAction-label': { 
                 color: 'primary.main' 
@@ -127,6 +134,7 @@ const BottomNav = ({
               transition: 'background-color 0.2s'
             }}
           />
+          )}
           <BottomNavigationAction
             label="Friends"
             value="/friends"

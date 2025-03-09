@@ -23,6 +23,8 @@ import {
 } from '@heroicons/react/24/outline'
 import { Friendship } from '../types'
 import { sendFriendshipRequest, respondToFriendshipRequest } from '../lib/api'
+import { useSearchParams } from 'react-router-dom'
+import { supabase } from '../lib/supabaseClient'
 
 interface FriendsDrawerProps {
   open: boolean
@@ -49,6 +51,7 @@ const FriendsDrawer = ({
   const [selectedRequest, setSelectedRequest] = useState<Friendship | null>(null)
   const [responseDialogOpen, setResponseDialogOpen] = useState(false)
   const [isResponding, setIsResponding] = useState(false)
+  const [_, setSearchParams] = useSearchParams()
 
   const handleSendRequest = async () => {
     if (!username.trim()) {
@@ -101,6 +104,17 @@ const FriendsDrawer = ({
     } finally {
       setIsResponding(false)
     }
+  }
+
+  const handleFriendClick = async (friendship: Friendship) => {
+    const { data: { session } } = await supabase.auth.getSession()
+    const myUserId = session?.user.id 
+    const friendId = friendship.requester_id === myUserId
+      ? friendship.receiver_id 
+      : friendship.requester_id
+    
+    setSearchParams({ friendId })
+    onClose()
   }
 
   return (
@@ -218,12 +232,8 @@ const FriendsDrawer = ({
             friendships.map((friendship) => (
               <ListItem 
                 key={friendship.id}
-                sx={{
-                  transition: 'background-color 0.2s',
-                  '&:active': {
-                    backgroundColor: 'rgba(0, 0, 0, 0.1)'
-                  }
-                }}
+                onClick={() => handleFriendClick(friendship)}
+                sx={{ cursor: 'pointer' }}
               >
                 <ListItemIcon>
                   <UserIcon width={24} height={24} />

@@ -48,10 +48,19 @@ serve(async (req: Request) => {
 
     // Handle GET request - fetch user's posts
     if (req.method === 'GET') {
+
+      const reqUrl = new URL(req.url)
+      const friendId = reqUrl.searchParams.get('friendId')
+      console.log('Get friendId', friendId)
+
+      const queryUserId = friendId ? friendId : user.id
+
+      console.log('Get friendId', friendId)
+
       const { data: posts, error: postsError } = await supabaseClient
         .from('travel_posts')
         .select('*')
-        .eq('user_id', user.id)
+        .eq('user_id', queryUserId)
         .order('created_at', { ascending: false })
 
       if (postsError) {
