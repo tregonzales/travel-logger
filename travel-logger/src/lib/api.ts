@@ -148,6 +148,48 @@ export const fetchPosts = async (friendId?: string) => {
   return data
 }
 
+export const deletePost = async (postId: string) => {
+
+  const queryParams = `?postId=${postId}`
+  const { data: { session } } = await supabase.auth.getSession()
+  if (!session) {
+    throw new Error('Not authenticated')
+  }
+
+  // Log request details
+    console.log('Deleting post:', {
+    url: `${FUNCTION_URL}/posts${queryParams}`,
+    token: session.access_token?.slice(0, 10) + '...',
+    origin: {
+      current: window.location.origin,
+      href: window.location.href,
+      host: window.location.host
+    }
+  })
+
+  const response = await fetch(`${FUNCTION_URL}/posts${queryParams}`, {
+    method: 'DELETE',
+    headers: { 
+      'Content-Type': 'application/json',
+      'Authorization': `Bearer ${session.access_token}`
+    }
+  })
+  
+  console.log(response.ok)
+
+  if (!response.ok) {
+    const error = await response.json()
+    console.error('Delete post error:', {
+      status: response.status,
+      error,
+      headers: Object.fromEntries(response.headers.entries()),
+      origin: window.location.origin
+    })
+    throw new Error(`Failed to delete post: ${error.details || error.error}`)
+  }
+  return response.json()
+}
+
 export const createTrip = async (data: Omit<Trip, 'id' | 'user_id'>) => {
   const { data: { session } } = await supabase.auth.getSession()
   if (!session) {

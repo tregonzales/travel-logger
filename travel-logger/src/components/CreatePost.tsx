@@ -20,9 +20,10 @@ import {
   MapPinIcon, 
   PhotoIcon,
   CheckCircleIcon,
+  TrashIcon,
 } from '@heroicons/react/24/outline'
 import { Close as CloseIcon } from '@mui/icons-material'
-import { createPost, updatePost } from '../lib/api'
+import { createPost, deletePost, updatePost } from '../lib/api'
 import { getCurrentPosition } from '../lib/geolocation'
 import dayjs, { Dayjs } from 'dayjs'
 import { TravelPost, TripsDict } from '../types'
@@ -31,7 +32,7 @@ import { supabase } from '../lib/supabaseClient'
 interface CreatePostProps {
   open: boolean
   onClose: () => void
-  onSuccess: (post: TravelPost) => void
+  onSuccess: (post: TravelPost, isDelete?: boolean) => void
   google: any
   center: { lat: number; lng: number }
   trips: TripsDict
@@ -56,6 +57,7 @@ const CreatePost = ({ open, onClose, onSuccess, google, center, trips, postToEdi
   //dont touch because no files to set initially anyway, but we need to handle deleting images at some point
   const [images, setImages] = useState<File[]>([])
   const [loading, setLoading] = useState(false)
+  const [isDeleting, setIsDeleting] = useState(false)
   const searchInputRef = useRef<HTMLInputElement>(null)
   const [predictions, setPredictions] = useState<google.maps.places.AutocompletePrediction[]>([])
   const [placesService, setPlacesService] = useState<google.maps.places.PlacesService | null>(null)
@@ -183,6 +185,43 @@ const CreatePost = ({ open, onClose, onSuccess, google, center, trips, postToEdi
       await handleUpdate()
     } else {
       await handleCreate()
+    }
+  }
+
+  const handleDelete = async () => {
+    if (!postToEdit) return
+
+    try {
+      setLoading(true)
+      setIsDeleting(true)
+      // handle images first
+      let imageUrls = postToEdit.image_urls
+
+      //first delete the images that are too be deleted
+      if (imageUrls && imageUrls.length > 0) {
+        const {error: deleteError} = await supabase.storage
+          .from('travel-images')
+          .remove(imageUrls)
+        if (deleteError) throw deleteError
+      }
+      
+      // Delete post
+      await deletePost(postToEdit.id)
+      
+      // Show success state for 2 seconds before closing
+      setShowSuccess(true)
+      setTimeout(() => {
+        onSuccess(postToEdit, true) // Pass true as second argument to indicate deletion
+        setShowSuccess(false)
+        setIsDeleting(false)
+        handleClose()
+      }, 1000)
+      
+    } catch (error) {
+      console.error('Error deleting post:', error)
+      setIsDeleting(false)
+    } finally {
+      setLoading(false)
     }
   }
 
@@ -389,7 +428,7 @@ const CreatePost = ({ open, onClose, onSuccess, google, center, trips, postToEdi
           zIndex: (theme) => theme.zIndex.drawer + 1,
           flexDirection: 'column',
           gap: 2,
-          bgcolor: 'success.dark'
+          bgcolor: (theme) => isDeleting ? theme.palette.error.dark : theme.palette.success.dark
         }}
       >
         <Box sx={{ 
@@ -400,7 +439,7 @@ const CreatePost = ({ open, onClose, onSuccess, google, center, trips, postToEdi
         }}>
           <CheckCircleIcon width={48} />
           <Typography variant="h6">
-          {postToEdit ? 'Post Updated!' : 'Post Created!'}
+            {isDeleting ? 'Post Deleted!' : (postToEdit ? 'Post Updated!' : 'Post Created!')}
           </Typography>
         </Box>
       </Backdrop>
@@ -411,13 +450,29 @@ const CreatePost = ({ open, onClose, onSuccess, google, center, trips, postToEdi
             <CloseIcon />
           </IconButton>
           <Typography variant="h6" sx={{ flex: 1 }}>{postToEdit ? 'Edit Post' : 'Create New Post'}</Typography>
-          <Button
-            variant="contained"
-            onClick={handleSubmit}
-            disabled={!title || !location || loading}
-          >
-            {postToEdit ? 'Update Post' : 'Create Post'}
-          </Button>
+          <Box sx={{ display: 'flex', gap: 1 }}>
+            {postToEdit && (
+              <Button
+                variant="outlined"
+                color="error"
+                startIcon={<TrashIcon width={20} />}
+                onClick={() => {
+                  if (window.confirm('Are you sure you want to delete this post? This action cannot be undone.')) {
+                    handleDelete()
+                  }
+                }}
+              >
+                Delete
+              </Button>
+            )}
+            <Button
+              variant="contained"
+              onClick={handleSubmit}
+              disabled={!title || !location || loading}
+            >
+              {postToEdit ? 'Update Post' : 'Create Post'}
+            </Button>
+          </Box>
         </Box>
 
         <Stack spacing={3} sx={{ flex: 1 }}>
