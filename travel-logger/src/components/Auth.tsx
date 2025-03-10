@@ -14,13 +14,18 @@ import mainLogo from '../assets/main_logo.jpg'
 import LoadingScreen from './LoadingScreen'
 type AuthMode = 'signin' | 'signup' | 'reset'
 
-const Auth = () => {
+interface AuthProps {
+  errorHash: string | null
+}
+
+const Auth = ({ errorHash }: AuthProps) => {
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [mode, setMode] = useState<AuthMode>('signin')
   const [loading, setLoading] = useState(false)
-  const [error, setError] = useState<string | null>(null)
+  const [error, setError] = useState(errorHash)
   const [success, setSuccess] = useState<string | null>(null)
+
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault()
@@ -36,7 +41,7 @@ const Auth = () => {
             email,
             password,
             options: {
-              emailRedirectTo: `${window.location.origin}/auth/callback`
+              emailRedirectTo: `${window.location.origin}`
             }
           })
           if (signUpError) throw signUpError
