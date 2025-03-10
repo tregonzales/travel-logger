@@ -22,6 +22,18 @@ const PostDetails = ({ open, onClose, post, trips, onEdit }: PostDetailsProps) =
   const [searchParams] = useSearchParams()
   const friendId = searchParams.get('friendId')
 
+  const handleClose = () => {
+    setCurrentImage(0)
+    setCurrentImageUrl('')
+    setImages([])
+    onClose()
+  }
+
+  useEffect(() => {
+    if (!open) {
+      handleClose()
+    }
+  }, [open])
 
   useEffect(() => {
     if (post) {
@@ -65,7 +77,7 @@ const PostDetails = ({ open, onClose, post, trips, onEdit }: PostDetailsProps) =
   return (
     <Dialog 
       open={open} 
-      onClose={onClose}
+      onClose={handleClose}
       maxWidth="sm"
       fullWidth
       sx={{
@@ -88,7 +100,7 @@ const PostDetails = ({ open, onClose, post, trips, onEdit }: PostDetailsProps) =
               <EditIcon />
             </IconButton>
           )}
-          <IconButton onClick={onClose} size="small">
+          <IconButton onClick={handleClose} size="small">
             <CloseIcon />
           </IconButton>
         </Box>
@@ -228,7 +240,7 @@ const PostDetails = ({ open, onClose, post, trips, onEdit }: PostDetailsProps) =
         </Box>
       </DialogContent>
       <DialogActions>
-        <Button onClick={onClose}>Close</Button>
+        <Button onClick={handleClose}>Close</Button>
       </DialogActions>
     </Dialog>
   )
