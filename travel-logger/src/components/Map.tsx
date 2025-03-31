@@ -9,13 +9,15 @@ interface MapProps {
   trips: TripsDict
   center: { lat: number; lng: number }
   selectedTripId: string | null
+  selectedPostId: string | null
   onInitialized?: () => void  // Add optional callback
   onEditPost: (post: TravelPost) => void
 }
 
 const zoomOnPost = (map: google.maps.Map, post: TravelPost) => {
-  map.setCenter({ lat: post.latitude, lng: post.longitude })
   map.setZoom(13)
+  map.setCenter({ lat: post.latitude, lng: post.longitude })
+  
 }
 
 // Pure function that requires all dependencies
@@ -24,7 +26,7 @@ const createMarkers = async (
   google: any,
   posts: TravelPost[],
   trips: TripsDict,
-  onPostSelect: (post: TravelPost) => void,
+  onPostClick: (post: TravelPost) => void,
 ) => {
   const { AdvancedMarkerElement, PinElement } = await google.maps.importLibrary("marker") as any
   const markers: any[] = []
@@ -57,7 +59,7 @@ const createMarkers = async (
 
     marker.addListener('click', () => {
       zoomOnPost(map, post)
-      onPostSelect(post)
+      onPostClick(post)
     })
 
     // Stagger the appearance - always lasts 2 seconds so drops are proportional to the posts.length
@@ -75,7 +77,7 @@ const createMarkers = async (
   return markers
 }
 
-const Map = ({ google, posts, trips, center, selectedTripId, onInitialized, onEditPost }: MapProps) => {
+const Map = ({ google, posts, trips, center, selectedTripId, selectedPostId, onInitialized, onEditPost }: MapProps) => {
   const [selectedPost, setSelectedPost] = useState<TravelPost | null>(null)
   const mapRef = useRef<HTMLDivElement>(null)
   const googleMapRef = useRef<google.maps.Map | null>(null)
@@ -176,6 +178,18 @@ const Map = ({ google, posts, trips, center, selectedTripId, onInitialized, onEd
       }
     }
   }, [selectedTripId])
+
+  //when a post is selected, set the selectedPost as what we chose. I did it weirdly in here with the id bc I have no idea
+  //if I call set from bottom nav, does it magically refernce the correct item? I doubt it, so pass the id through and find it in the list
+  useEffect(() => {
+    if (selectedPostId && googleMapRef.current) {
+      const selectedPostFromBottomNav = posts.find(post => post.id === selectedPostId)
+      if (selectedPostFromBottomNav) {
+        zoomOnPost (googleMapRef.current, selectedPostFromBottomNav)
+        setSelectedPost(selectedPostFromBottomNav)
+      }
+    }
+  }, [selectedPostId])
 
   useEffect(() => {
     // Check HDR support

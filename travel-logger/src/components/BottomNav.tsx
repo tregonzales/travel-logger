@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useLocation, useNavigate, useSearchParams } from 'react-router-dom'
-import { TripsDict, Friendship, Trip } from '../types'
+import { TripsDict, Friendship, Trip, TravelPost } from '../types'
 import { 
   Box, 
   BottomNavigation, 
@@ -20,7 +20,8 @@ import {
   UserGroupIcon,
   UserIcon,
   ArrowRightStartOnRectangleIcon as LogoutIcon,
-  PencilIcon
+  PencilIcon,
+  ArrowLeftIcon
 } from '@heroicons/react/24/outline'
 import dayjs from 'dayjs'
 import FriendsDrawer from './FriendsDrawer'
@@ -30,10 +31,12 @@ interface BottomNavProps {
   onCreateTrip: () => void
   onProfile: () => void
   trips: TripsDict
+  posts: TravelPost[]
   friendships: Friendship[]
   incomingRequests: Friendship[]
   outgoingRequests: Friendship[]
   onTripSelect: (tripId: string) => void
+  onPostSelect: (postId: string) => void
   onEditTrip: (trip: Trip) => void
   handleLogout: () => void
   onFriendshipUpdate: (newFriendship: Friendship) => void
@@ -44,11 +47,13 @@ const BottomNav = ({
   onCreatePost, 
   onCreateTrip, 
   onProfile, 
-  trips, 
+  trips,
+  posts, 
   friendships,
   incomingRequests,
   outgoingRequests,
   onTripSelect,
+  onPostSelect,
   onEditTrip,
   handleLogout,
   onFriendshipUpdate,
@@ -63,6 +68,7 @@ const BottomNav = ({
   const navigate = useNavigate()
   const [searchParams, setSearchParams] = useSearchParams()
   const friendId = searchParams.get('friendId')
+  const [selectedTrip, setSelectedTrip] = useState<Trip | null>(null)
 
   const handleCreateClick = () => {
     setIsCreateActive(true)
@@ -72,9 +78,28 @@ const BottomNav = ({
   }
 
   const handleTripClick = (trip: Trip) => {
+    setSelectedTrip(trip)
+    //onTripSelect will be replaced by onPostSelect once the post drawer is ready. That way it zooms on the post, not the original trip first post zoom
     onTripSelect(trip.id)
-    setTripsDrawerOpen(false)
   }
+
+  const handlePostClick = (post: TravelPost) => {
+    onPostSelect(post.id)
+    // if you click on a post in a trip, chances are you may wanna keep looking at that trip. So maybe lets not set selected trip to null
+    // setSelectedTrip(null)
+    setTripsDrawerOpen(false)
+
+  }
+
+  const handleBackToTrips = () => {
+    setSelectedTrip(null)
+    onTripSelect('')
+  }
+
+  // Filter posts for selected trip
+  const tripPosts = selectedTrip 
+    ? posts.filter(post => post.trip_id === selectedTrip.id)
+    : []
 
   const handleTripEdit = (e: React.MouseEvent, trip: Trip) => {
     e.stopPropagation() // Prevent trip selection
@@ -215,7 +240,10 @@ const BottomNav = ({
       <Drawer
         anchor="bottom"
         open={tripsDrawerOpen}
-        onClose={() => setTripsDrawerOpen(false)}
+        onClose={() => {
+          setTripsDrawerOpen(false)
+          setSelectedTrip(null)
+        }}
         PaperProps={{
           sx: { 
             width: '100%',
@@ -225,48 +253,106 @@ const BottomNav = ({
           }
         }}
       >
-        <List sx={{ 
-          height: '100%',
-          overflow: 'auto',
-          pb: 'env(safe-area-inset-bottom)'
-        }}>
-          {Object.values(trips).map((trip) => (
+        {selectedTrip ? (
+          // Show posts for selected trip
+          <List sx={{ 
+            height: '100%',
+            overflow: 'auto',
+            pb: 'env(safe-area-inset-bottom)'
+          }}>
             <ListItem 
-              key={trip.id}
-              onClick={() => handleTripClick(trip)}
+              onClick={handleBackToTrips}
               sx={{
                 transition: 'background-color 0.2s',
                 '&:active': {
                   backgroundColor: 'rgba(0, 0, 0, 0.1)'
                 },
-                pr: 8 // Add padding for edit button
+                borderBottom: '1px solid rgba(0, 0, 0, 0.12)'
               }}
             >
               <ListItemIcon>
-                <ListBulletIcon width={24} height={24} />
+                <ArrowLeftIcon width={24} height={24} />
               </ListItemIcon>
               <ListItemText 
-                primary={trip.title}
-                secondary={`${dayjs(trip.start_date).format('MMM D')} - ${dayjs(trip.end_date).format('MMM D, YYYY')}`}
+                primary={selectedTrip.title}
+                secondary={`${dayjs(selectedTrip.start_date).format('MMM D')} - ${dayjs(selectedTrip.end_date).format('MMM D, YYYY')}`}
               />
-              {!friendId && (
-                <ListItemSecondaryAction>
-                  <IconButton 
-                    edge="end" 
-                    onClick={(e) => handleTripEdit(e, trip)}
-                    sx={{
-                      '&:hover': {
-                        backgroundColor: 'rgba(0, 0, 0, 0.04)'
-                      }
-                    }}
-                  >
-                    <Box component={PencilIcon} sx={{ width: 20, height: 20 }} />
-                  </IconButton>
-                </ListItemSecondaryAction>
-              )}
             </ListItem>
-          ))}
-        </List>
+            {tripPosts.length > 0 ? (
+              tripPosts.map((post) => (
+                <ListItem 
+                  key={post.id}
+                  onClick={() => handlePostClick(post)}
+                  sx={{
+                    transition: 'background-color 0.2s',
+                    '&:active': {
+                      backgroundColor: 'rgba(0, 0, 0, 0.1)'
+                    }
+                  }}
+                >
+                  <ListItemIcon>
+                    <MapIcon width={24} height={24} />
+                  </ListItemIcon>
+                  <ListItemText 
+                    primary={post.title}
+                    secondary={dayjs(post.date).format('MMM D, YYYY')}
+                  />
+                </ListItem>
+              ))
+            ) : (
+              <ListItem>
+                <ListItemText 
+                  primary="No posts in this trip"
+                  secondary="Create a post and add it to this trip"
+                />
+              </ListItem>
+            )}
+          </List>
+        ) : (
+          // Show trips list
+          <List sx={{ 
+            height: '100%',
+            overflow: 'auto',
+            pb: 'env(safe-area-inset-bottom)'
+          }}>
+            {Object.values(trips).map((trip) => (
+              <ListItem 
+                key={trip.id}
+                onClick={() => handleTripClick(trip)}
+                sx={{
+                  transition: 'background-color 0.2s',
+                  '&:active': {
+                    backgroundColor: 'rgba(0, 0, 0, 0.1)'
+                  },
+                  pr: 8
+                }}
+              >
+                <ListItemIcon>
+                  <ListBulletIcon width={24} height={24} />
+                </ListItemIcon>
+                <ListItemText 
+                  primary={trip.title}
+                  secondary={`${dayjs(trip.start_date).format('MMM D')} - ${dayjs(trip.end_date).format('MMM D, YYYY')}`}
+                />
+                {!friendId && (
+                  <ListItemSecondaryAction>
+                    <IconButton 
+                      edge="end" 
+                      onClick={(e) => handleTripEdit(e, trip)}
+                      sx={{
+                        '&:hover': {
+                          backgroundColor: 'rgba(0, 0, 0, 0.04)'
+                        }
+                      }}
+                    >
+                      <Box component={PencilIcon} sx={{ width: 20, height: 20 }} />
+                    </IconButton>
+                  </ListItemSecondaryAction>
+                )}
+              </ListItem>
+            ))}
+          </List>
+        )}
       </Drawer>
 
       <FriendsDrawer 

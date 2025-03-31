@@ -160,7 +160,7 @@ const CreatePost = ({ open, onClose, onSuccess, google, center, trips, postToEdi
 
   // this doesn't handle image uploading. it handles image selection, but we are not changing the name now lol
   const handleImageUpload = (event: React.ChangeEvent<HTMLInputElement>) => {
-    const MAX_IMAGES = 3
+    const MAX_IMAGES = 10
     const files = Array.from(event.target.files || [])
     if (images.length + files.length - imagesToDelete.length > MAX_IMAGES) {
       alert(`Maximum ${MAX_IMAGES} images allowed`)

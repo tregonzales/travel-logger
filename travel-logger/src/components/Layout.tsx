@@ -55,6 +55,7 @@ const Layout = () => {
   const [error, setError] = useState<string | null>(null)
   const [mapInitialized, setMapInitialized] = useState(false)
   const [selectedTripId, setSelectedTripId] = useState<string | null>(null)
+  const [selectedPostId, setSelectedPostId] = useState<string | null>(null)
   const [postToEdit, setPostToEdit] = useState<TravelPost | null>(null)
   const [tripToEdit, setTripToEdit] = useState<Trip | null>(null)
   const [searchParams, setSearchParams] = useSearchParams()
@@ -319,6 +320,7 @@ const Layout = () => {
           trips={loadedData.trips}
           center={loadedData.center}
           selectedTripId={selectedTripId}
+          selectedPostId={selectedPostId}
           onInitialized={handleMapInitialized}
           onEditPost={handleEditPost}
         />
@@ -331,10 +333,12 @@ const Layout = () => {
           onCreateTrip={() => setCreateTripOpen(true)}
           onProfile={() => setProfileOpen(true)}
           trips={loadedData.trips}
+          posts={loadedData.posts}
           friendships={loadedData.friendships}
           incomingRequests={loadedData.incomingRequests}
           outgoingRequests={loadedData.outgoingRequests}
           onTripSelect={setSelectedTripId}
+          onPostSelect={setSelectedPostId}
           onEditTrip={(trip: Trip) => {
             setTripToEdit(trip)
             setCreateTripOpen(true)
