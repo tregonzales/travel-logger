@@ -102,7 +102,6 @@ const Map = ({ google, posts, trips, center, selectedTripId, onInitialized, onEd
       renderingType: 'VECTOR',
       gestureHandling: 'greedy',
       isFractionalZoomEnabled: true,
-      tilt: 15,
       tiltInteractionEnabled: false,
       headingInteractionEnabled: false,
       clickableIcons: false,
