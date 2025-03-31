@@ -143,7 +143,11 @@ const PostDetails = ({ open, onClose, post, trips, onEdit }: PostDetailsProps) =
 
         {/* Images */}
         {images.length > 0 && (
-          <Box sx={{ position: 'relative' }}>
+          <Box sx={{ 
+            position: 'relative',
+            margin: '-16px',
+            width: 'calc(100% + 32px)',
+          }}>
             <Box
               component="img"
               src={currentImageUrl}
