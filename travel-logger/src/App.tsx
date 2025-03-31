@@ -14,13 +14,20 @@ function App() {
   const [session, setSession] = useState<Session | null>(null)
   const [loading, setLoading] = useState(true)
   const [isResettingPassword, setIsResettingPassword] = useState(false)
+  const [errorHash, setErrorHash] = useState<string | null>(null)
   const navigate = useNavigate()
   const location = useLocation()
 
   useEffect(() => {
     // First check URL parameters for recovery
-    const params = new URLSearchParams(window.location.search)
+    const params = new URLSearchParams(window.location.hash.slice(1))
     const isRecovery = params.get('type') === 'recovery'
+
+    const errorHash = params.get('error_description')
+    if (errorHash) {
+      console.log('Error hash detected:', errorHash)
+      setErrorHash(errorHash)
+    }
     
     if (isRecovery) {
       console.log('Recovery flow detected')
@@ -78,7 +85,7 @@ function App() {
         {/* Auth routes */}
         <Route 
           path="/auth" 
-          element={!session ? <Auth /> : <Navigate to="/map" />} 
+          element={!session ? <Auth errorHash={errorHash} /> : <Navigate to="/map" />} 
         />
 
         <Route 
