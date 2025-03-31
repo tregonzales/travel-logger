@@ -79,7 +79,6 @@ const BottomNav = ({
 
   const handleTripClick = (trip: Trip) => {
     setSelectedTrip(trip)
-    //onTripSelect will be replaced by onPostSelect once the post drawer is ready. That way it zooms on the post, not the original trip first post zoom
     onTripSelect(trip.id)
   }
 
@@ -87,6 +86,7 @@ const BottomNav = ({
     onPostSelect(post.id)
     // if you click on a post in a trip, chances are you may wanna keep looking at that trip. So maybe lets not set selected trip to null
     // setSelectedTrip(null)
+    //also using the settrips drawer open to false doesnt trigger the onclose function so our selected trip remains... kinda good feature by accident
     setTripsDrawerOpen(false)
 
   }
@@ -242,7 +242,6 @@ const BottomNav = ({
         open={tripsDrawerOpen}
         onClose={() => {
           setTripsDrawerOpen(false)
-          setSelectedTrip(null)
         }}
         PaperProps={{
           sx: { 

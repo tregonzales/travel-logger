@@ -321,6 +321,8 @@ const Layout = () => {
           center={loadedData.center}
           selectedTripId={selectedTripId}
           selectedPostId={selectedPostId}
+          setSelectedTripId={setSelectedTripId}
+          setSelectedPostId={setSelectedPostId}
           onInitialized={handleMapInitialized}
           onEditPost={handleEditPost}
         />

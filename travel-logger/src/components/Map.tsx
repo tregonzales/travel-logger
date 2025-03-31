@@ -10,6 +10,8 @@ interface MapProps {
   center: { lat: number; lng: number }
   selectedTripId: string | null
   selectedPostId: string | null
+  setSelectedTripId: (tripId: string) => void
+  setSelectedPostId: (postId: string) => void
   onInitialized?: () => void  // Add optional callback
   onEditPost: (post: TravelPost) => void
 }
@@ -77,7 +79,7 @@ const createMarkers = async (
   return markers
 }
 
-const Map = ({ google, posts, trips, center, selectedTripId, selectedPostId, onInitialized, onEditPost }: MapProps) => {
+const Map = ({ google, posts, trips, center, selectedTripId, selectedPostId, setSelectedTripId, setSelectedPostId, onInitialized, onEditPost }: MapProps) => {
   const [selectedPost, setSelectedPost] = useState<TravelPost | null>(null)
   const mapRef = useRef<HTMLDivElement>(null)
   const googleMapRef = useRef<google.maps.Map | null>(null)
@@ -209,12 +211,18 @@ const Map = ({ google, posts, trips, center, selectedTripId, selectedPostId, onI
     }
   }, [])
 
+  const handlePostClose = () => {
+    setSelectedPost(null)
+    setSelectedPostId('')
+    setSelectedTripId('')
+  }
+
   return (
     <div className="map-container">
       <div ref={mapRef} style={{ width: '100%', height: '100%' }} />
       <PostDetails
         open={!!selectedPost}
-        onClose={() => setSelectedPost(null)}
+        onClose={handlePostClose}
         post={selectedPost}
         trips={trips}
         onEdit={handleEditPost}
