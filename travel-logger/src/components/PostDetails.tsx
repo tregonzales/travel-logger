@@ -82,7 +82,7 @@ const PostDetails = ({ open, onClose, post, trips, onEdit }: PostDetailsProps) =
       onClose={handleClose}
       PaperProps={{
         sx: {
-          height: { xs: '90vh', sm: '90vh' },
+          height: { xs: '80vh', sm: '90vh' },
           borderTopLeftRadius: '16px',
           borderTopRightRadius: '16px',
           overflow: 'auto'
