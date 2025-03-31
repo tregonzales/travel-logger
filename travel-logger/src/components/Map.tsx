@@ -17,7 +17,7 @@ interface MapProps {
 }
 
 const zoomOnPost = (map: google.maps.Map, post: TravelPost) => {
-  map.setZoom(13)
+  map.setZoom(18)
   map.setCenter({ lat: post.latitude, lng: post.longitude })
   
 }
