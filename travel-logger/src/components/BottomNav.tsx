@@ -132,7 +132,7 @@ const BottomNav = ({
         <BottomNavigation
           value={location.pathname}
           sx={{ 
-            height: "8vh",
+            height: "10vh",
             '& .MuiBottomNavigationAction-root': {
               transition: 'background-color 0.2s',
               '&:active': {
