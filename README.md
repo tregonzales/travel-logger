@@ -16,3 +16,10 @@ VITE_FUNCTION_URL: "http://127.0.0.1:54321/functions/v1"
 
 3. Start the back: Run the docker desktop and run 'supabase start' in terminal from the project level directory (/travel-logger). This is because it FINDS the supabase subdirectory in the project and then runs the local sim of the services
 4. Start the front-end: npm run dev
+
+
+Providers:
+- supabase backend
+- Vercel front end deployments
+- Square space domains
+- Resend for emails
